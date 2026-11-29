@@ -263,6 +263,12 @@ bool TupLayer::resetFrame(int pos)
     TupFrame *toReset = frameAt(pos);
 
     if (toReset) {
+        // Keep the frame and its tween data for Undo, but remove it from
+        // the active layer registries before the renderer sees the reset.
+        foreach (TupGraphicObject *object, toReset->graphicItems())
+            removeTweenObject(object);
+        foreach (TupSvgItem *object, toReset->svgItems())
+            removeTweenObject(object);
         resettedFrames << frames.takeAt(pos);
         TupFrame *frame = new TupFrame(this); 
         frame->setFrameName(tr("Frame"));
@@ -280,8 +286,22 @@ bool TupLayer::restoreResettedFrame(int pos)
         TupFrame *frame = resettedFrames.takeLast();
         if (frame) {
             if (pos >= 0 && pos < frames.count()) {
+                TupFrame *replacement = frames.at(pos);
+                // The replacement may itself own content in a rollback path.
+                foreach (TupGraphicObject *object, replacement->graphicItems())
+                    removeTweenObject(object);
+                foreach (TupSvgItem *object, replacement->svgItems())
+                    removeTweenObject(object);
                 frames.removeAt(pos);
                 frames.insert(pos, frame);
+                foreach (TupGraphicObject *object, frame->graphicItems()) {
+                    if (object && !object->tweensList().isEmpty())
+                        addTweenObject(object);
+                }
+                foreach (TupSvgItem *object, frame->svgItems()) {
+                    if (object && !object->tweensList().isEmpty())
+                        addTweenObject(object);
+                }
                 return true;
             } else {
                 #ifdef TUP_DEBUG

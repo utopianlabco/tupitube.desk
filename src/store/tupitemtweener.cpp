@@ -35,6 +35,7 @@
 #include "tupitemtweener.h"
 #include "tupsvg2qt.h"
 #include <algorithm>
+#include <QtGlobal>
 
 TupItemTweener::TupItemTweener()
 {
@@ -159,6 +160,27 @@ void TupItemTweener::setColorAt(int index, const QColor &color)
 void TupItemTweener::setFrames(int length)
 {
     frames = length;
+}
+
+// Validate new edits without rewriting legacy serialized transformation steps.
+bool TupItemTweener::hasValidParameters()
+{
+    if (frames < 1)
+        return false;
+
+    int iterations = 1;
+    switch (tweenType) {
+        case Scale:
+            if (!qIsFinite(scaleFactor) || scaleFactor < 0.1)
+                return false;
+            iterations = scaleIterations;
+            break;
+        case Shear: iterations = shearIterations; break;
+        case Opacity: iterations = opacityIterations; break;
+        case Coloring: iterations = colorIterations; break;
+        default: return true;
+    }
+    return iterations >= 1 && iterations <= frames;
 }
 
 int TupItemTweener::getFrames() const

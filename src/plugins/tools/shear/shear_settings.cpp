@@ -103,6 +103,8 @@ void ShearSettings::setInnerForm()
     startingLabel->setAlignment(Qt::AlignVCenter);
 
     initFrameSpin = new QSpinBox;
+    // Only committed text edits may change the tween duration.
+    initFrameSpin->setKeyboardTracking(false);
     initFrameSpin->setEnabled(false);
     initFrameSpin->setMaximum(999);
     connect(initFrameSpin, SIGNAL(valueChanged(int)), this, SLOT(updateRangeFromInit(int)));
@@ -111,6 +113,8 @@ void ShearSettings::setInnerForm()
     endingLabel->setAlignment(Qt::AlignVCenter);
 
     endFrameSpin = new QSpinBox;
+    // Only committed text edits may change the tween duration.
+    endFrameSpin->setKeyboardTracking(false);
     endFrameSpin->setEnabled(true);
     endFrameSpin->setValue(1);
     endFrameSpin->setMaximum(999);
@@ -241,6 +245,7 @@ void ShearSettings::setParameters(const QString &name, int framesCount, int init
 
     // Initialize Iterations exactly once, from the actual inclusive range.
     stepsCounter = totalSteps();
+    iterationsField->setMaximum(qMax(1, stepsCounter));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
     iterationsField->setValue(qMax(1, stepsCounter));
 }
@@ -260,7 +265,9 @@ void ShearSettings::setParameters(TupItemTweener *currentTween)
 
     initFrameSpin->setEnabled(true);
     initFrameSpin->setValue(currentTween->getInitFrame() + 1);
+    const bool endSignalsBlocked = endFrameSpin->blockSignals(true);
     endFrameSpin->setValue(currentTween->getInitFrame() + currentTween->getFrames());
+    endFrameSpin->blockSignals(endSignalsBlocked);
 
     int end = endFrameSpin->value();
     updateRangeFromEnd(end);
@@ -411,11 +418,7 @@ QString ShearSettings::tweenToXml(int currentScene, int currentLayer, int curren
     double factor = comboFactor->value();
     root.setAttribute("shearFactor", QString::number(factor));
 
-    int iterations = iterationsField->value();
-    if (iterations == 0) {
-        iterations = 1;
-        iterationsField->setValue(1);
-    }
+    const int iterations = qBound(1, iterationsField->value(), qMax(1, stepsCounter));
     root.setAttribute("shearIterations", iterations);
 
     bool loop = loopBox->isChecked();
@@ -510,6 +513,7 @@ void ShearSettings::showPropertiesForm()
 
 void ShearSettings::checkFramesRange()
 {
+    const int previousIterations = iterationsField->value();
     int begin = initFrameSpin->value();
     int end = endFrameSpin->value();
 
@@ -526,6 +530,9 @@ void ShearSettings::checkFramesRange()
     }
 
     stepsCounter = end - begin + 1;
+    const int maximumIterations = qMax(1, stepsCounter);
+    iterationsField->setMaximum(maximumIterations);
+    iterationsField->setValue(qBound(1, previousIterations, maximumIterations));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
 }
 
@@ -547,6 +554,7 @@ void ShearSettings::updateReverseCheckbox(int state)
 
 void ShearSettings::updateRangeFromInit(int begin)
 {
+    const int previousIterations = iterationsField->value();
     emit initFrameChanged(begin - 1);
 
     if (mode == TupToolPlugin::Edit && stepsCounter > 0) {
@@ -554,17 +562,32 @@ void ShearSettings::updateRangeFromInit(int begin)
         endFrameSpin->blockSignals(true);
         endFrameSpin->setValue(end);
         endFrameSpin->blockSignals(false);
-    } else {
-        const int end = endFrameSpin->value();
-        stepsCounter = end - begin + 1;
+    } else if (endFrameSpin->value() < begin) {
+        endFrameSpin->blockSignals(true);
+        endFrameSpin->setValue(begin);
+        endFrameSpin->blockSignals(false);
     }
+    stepsCounter = endFrameSpin->value() - begin + 1;
 
+    const int maximumIterations = qMax(1, stepsCounter);
+    iterationsField->setMaximum(maximumIterations);
+    iterationsField->setValue(qBound(1, previousIterations, maximumIterations));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
 }
 
 void ShearSettings::updateRangeFromEnd(int end)
 {
+    const int previousIterations = iterationsField->value();
     int begin = initFrameSpin->value();
+    if (end < begin) {
+        endFrameSpin->blockSignals(true);
+        endFrameSpin->setValue(begin);
+        endFrameSpin->blockSignals(false);
+        end = begin;
+    }
     stepsCounter = end - begin + 1;
+    const int maximumIterations = qMax(1, stepsCounter);
+    iterationsField->setMaximum(maximumIterations);
+    iterationsField->setValue(qBound(1, previousIterations, maximumIterations));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
 }

@@ -755,6 +755,27 @@ void TupGraphicsScene::addSvgObject(TupSvgItem *svgItem, TupFrame::FrameType fra
     } 
 } 
 
+// Temporary Plan 05 diagnostics; no mutation of item state.
+static void logP05MotionState(const char *phase, TupGraphicObject *object,
+                              TupItemTweener *tween, int frame, int layer,
+                              const QGraphicsScene *renderer)
+{
+    QGraphicsItem *item = object->item();
+    qWarning() << "[P05-B03-TRACE-v1]" << phase
+               << "renderer" << static_cast<const void *>(renderer)
+               << "object" << object->objectId() << "tween" << tween->tweenId()
+               << "frameIndex" << frame << "layer" << layer
+               << "anchor" << tween->transformOriginPoint()
+               << "pos" << item->pos() << "transform" << item->transform()
+               << "sceneTransform" << item->sceneTransform()
+               << "pivot" << item->transformOriginPoint()
+               << "rotation" << item->rotation() << "scale" << item->scale()
+               << "bounds" << item->boundingRect()
+               << "sceneBounds" << item->sceneBoundingRect()
+               << "parent" << static_cast<const void *>(item->parentItem())
+               << "inRenderer" << (item->scene() == renderer);
+}
+
 void TupGraphicsScene::addTweeningObjects(int layerIndex, int photogram, double opacity, bool onProcess)
 {
     #ifdef TUP_DEBUG
@@ -788,6 +809,7 @@ void TupGraphicsScene::addTweeningObjects(int layerIndex, int photogram, double 
 
                  stepItem = tween->stepAt(0);
                  if (stepItem->has(TupTweenerStep::Motion)) {
+                     logP05MotionState("first-before", object, tween, photogram, layerIndex, this);
                      QPointF point = QPoint(-adjustX, -adjustY);
                      object->setLastTweenPos(stepItem->getPosition() + point);
                      object->item()->setPos(tween->transformOriginPoint());
@@ -795,8 +817,14 @@ void TupGraphicsScene::addTweeningObjects(int layerIndex, int photogram, double 
                      double angle = stepItem->getRotation();
                      QPointF pos = tween->transformOriginPoint();
                      if (qgraphicsitem_cast<QGraphicsItemGroup *>(object->item())) {
-                         QPointF newTarget = pos - (object->item()->boundingRect().center() + object->item()->pos());
-                         pos = object->item()->boundingRect().center() + newTarget;
+                         QPointF basePosition = object->item()->pos();
+                         foreach (TupItemTweener *member, list) {
+                             if (member->getType() == TupItemTweener::Motion) {
+                                 basePosition = member->transformOriginPoint();
+                                 break;
+                             }
+                         }
+                         pos -= basePosition;
                      }
 
                      object->item()->setTransformOriginPoint(pos);
@@ -874,6 +902,9 @@ void TupGraphicsScene::addTweeningObjects(int layerIndex, int photogram, double 
                  if (object->item()->scene() != this)
                      addGraphicObject(object, TupFrame::Regular, 1.0, true);
 
+                 if (stepItem->has(TupTweenerStep::Motion))
+                     logP05MotionState("first-after-add", object, tween, photogram, layerIndex, this);
+
                  #ifdef TUP_DEBUG
                      qWarning() << "  First tween item state - pos:" << object->item()->pos()
                                 << "opacity:" << object->item()->opacity()
@@ -895,13 +926,35 @@ void TupGraphicsScene::addTweeningObjects(int layerIndex, int photogram, double 
                  int step = photogram - origin;
                  stepItem = tween->stepAt(step);
                  if (stepItem->has(TupTweenerStep::Motion)) {
-                     qreal dx = stepItem->getPosition().x() - (object->lastTweenPos().x() + adjustX);
-                     qreal dy = stepItem->getPosition().y() - (object->lastTweenPos().y() + adjustY);
-                     object->item()->moveBy(dx, dy);
+                     // Evaluate the requested frame from the saved anchor, not
+                     // the last rendered frame. This also supports remote edits.
+                     const QPointF displacement = stepItem->getPosition()
+                             - tween->stepAt(0)->getPosition();
+                     logP05MotionState("later-before", object, tween, photogram, layerIndex, this);
+                     qWarning() << "[P05-B03-TRACE-v1] target" << object->objectId()
+                                << tween->tweenId() << photogram
+                                << "step" << stepItem->getPosition()
+                                << "first" << tween->stepAt(0)->getPosition()
+                                << "delta" << displacement
+                                << "targetPos" << (tween->transformOriginPoint() + displacement);
+                     object->item()->setPos(tween->transformOriginPoint() + displacement);
+                     logP05MotionState("later-after-setPos", object, tween, photogram, layerIndex, this);
                      QPointF point = QPoint(-adjustX, -adjustY);
                      object->setLastTweenPos(stepItem->getPosition() + point);
                  } else if (stepItem->has(TupTweenerStep::Rotation)) {
                      double angle = stepItem->getRotation();
+                     QPointF pos = tween->transformOriginPoint();
+                     if (qgraphicsitem_cast<QGraphicsItemGroup *>(object->item())) {
+                         QPointF basePosition = object->item()->pos();
+                         foreach (TupItemTweener *member, list) {
+                             if (member->getType() == TupItemTweener::Motion) {
+                                 basePosition = member->transformOriginPoint();
+                                 break;
+                             }
+                         }
+                         pos -= basePosition;
+                     }
+                     object->item()->setTransformOriginPoint(pos);
                      object->item()->setRotation(angle);
                  } else if (stepItem->has(TupTweenerStep::Scale)) {
                      QPointF point = tween->transformOriginPoint();
@@ -976,6 +1029,8 @@ void TupGraphicsScene::addTweeningObjects(int layerIndex, int photogram, double 
                  object->item()->setZValue(((BG_LAYERS + layerIndex) * ZLAYER_LIMIT) + level);
                  // Including object into the scene
                  addGraphicObject(object, TupFrame::Regular, 1.0, true);
+                 if (stepItem->has(TupTweenerStep::Motion))
+                     logP05MotionState("later-after-add", object, tween, photogram, layerIndex, this);
 
                  if (stepItem->has(TupTweenerStep::Opacity)) {
                      double transp = stepItem->getOpacity();
@@ -1095,13 +1150,16 @@ void TupGraphicsScene::addSvgTweeningObjects(int layerIndex, int photogram, doub
                  stepItem = tween->stepAt(step);
 
                  if (stepItem->has(TupTweenerStep::Motion)) {
-                     qreal dx = stepItem->getPosition().x() - (object->lastTweenPos().x() + adjustX);
-                     qreal dy = stepItem->getPosition().y() - (object->lastTweenPos().y() + adjustY);
-                     object->moveBy(dx, dy);
+                     // Evaluate the requested frame from the saved anchor, not
+                     // the last rendered frame. This also supports remote edits.
+                     const QPointF displacement = stepItem->getPosition()
+                             - tween->stepAt(0)->getPosition();
+                     object->setPos(tween->transformOriginPoint() + displacement);
                      QPointF offset = QPoint(-adjustX, -adjustY);
                      object->setLastTweenPos(stepItem->getPosition() + offset);
                  } else if (stepItem->has(TupTweenerStep::Rotation)) {
                      double angle = stepItem->getRotation();
+                     object->setTransformOriginPoint(tween->transformOriginPoint());
                      object->setRotation(angle);
                  } else if (stepItem->has(TupTweenerStep::Scale)) {
                      QPointF point = tween->transformOriginPoint();

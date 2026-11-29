@@ -1022,6 +1022,14 @@ void MotionTweener::applyTween()
                 representativeId = objectId;
                 representativeIndex = index;
             }
+            qWarning() << "[P05-B03-TRACE-v1] local-apply"
+                       << "existing" << tweenAlreadyExists << "object" << objectId
+                       << "tween" << tweenId << "frameIndex" << initFrame
+                       << "pos" << item->pos() << "transform" << item->transform()
+                       << "sceneTransform" << item->sceneTransform()
+                       << "pivot" << item->transformOriginPoint()
+                       << "rotation" << item->rotation() << "scale" << item->scale()
+                       << "sceneBounds" << item->sceneBoundingRect();
             const QString targetTweenXml = configPanel->tweenToXml(
                 initScene, initLayer, initFrame, tweenId, item->pos(), route);
             if (unchangedExistingTween) {
@@ -1586,6 +1594,17 @@ void MotionTweener::layerResponse(const TupLayerResponse *response)
 
 void MotionTweener::frameResponse(const TupFrameResponse *response)
 {
+    if (response->getAction() == TupProjectRequest::Reset && scene && configPanel
+            && scene->currentSceneIndex() == response->getSceneIndex()) {
+        // The frame remains in Undo storage, but its tweens are no longer active.
+        // Rebuild the editor list and discard references to the old selection.
+        clearSelection();
+        currentTween = nullptr;
+        configPanel->setCurrentTween(nullptr);
+        init(scene);
+        return;
+    }
+
     if (configPanel && scene && scene->currentScene())
         configPanel->updateTimelineContext(framesCount(), scene->currentFrameIndex());
 

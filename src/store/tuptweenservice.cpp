@@ -416,6 +416,11 @@ bool parsePayload(const QString &payload, QString *tweenId, int *targetLayer,
 
         TupItemTweener parsedTween;
         parsedTween.fromXml(state.tweenXml);
+        if (!parsedTween.hasValidParameters()) {
+            if (error)
+                *error = QStringLiteral("RebaseTween member has invalid tween parameters");
+            return false;
+        }
         if (parsedTween.tweenId().trimmed() != id
                 || parsedTween.getInitLayer() != layerIndex
                 || parsedTween.getInitFrame() != frameIndex) {

@@ -217,6 +217,7 @@ void MotionSettings::setParameters(TupItemTweener *currentTween)
     // loadPath() appends rows and segments, so clear the previous representation.
     stepViewer->clearInterface();
     stepViewer->loadPath(currentTween->graphicsPath(), currentTween->getIntervals());
+    updateEndingFrame();
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepViewer->totalSteps()));
 }
 

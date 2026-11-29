@@ -594,7 +594,13 @@ bool TupFileManager::loadProjectDirectory(const QString &projectPath, TupProject
     QFile pfile(projectConfigPath);
     if (!pfile.open(QIODevice::ReadOnly | QIODevice::Text))
         return false;
-    project->fromXml(QString::fromLocal8Bit(pfile.readAll()));
+    const QString projectXml = QString::fromLocal8Bit(pfile.readAll());
+    QDomDocument projectDocument;
+    if (!projectDocument.setContent(projectXml))
+        return false;
+    const QColor savedDefault(projectDocument.documentElement().firstChildElement("project")
+                              .firstChildElement("meta").firstChildElement("defaultBgColor").text());
+    project->fromXml(projectXml);
     pfile.close();
 
     project->setDataDir(projectPath);
@@ -627,7 +633,7 @@ bool TupFileManager::loadProjectDirectory(const QString &projectPath, TupProject
         ++index;
     }
 
-    if (project->scenesCount() > 0) {
+    if (!savedDefault.isValid() && project->scenesCount() > 0) {
         const QColor sceneBgColor = project->sceneAt(0)->getBgColor();
         project->setCurrentBgColor(sceneBgColor);
     }

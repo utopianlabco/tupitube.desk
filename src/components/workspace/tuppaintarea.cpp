@@ -365,8 +365,16 @@ void TupPaintArea::frameResponse(TupFrameResponse *response)
                   // This prevents view change when adding frames as part of layer creation
               }
             break;
-            case TupProjectRequest::Paste:
             case TupProjectRequest::Reset:
+              if (response->external()) {
+                  if (guiScene->currentSceneIndex() == response->getSceneIndex()
+                          && spaceMode == TupProject::FRAMES_MODE)
+                      guiScene->drawCurrentPhotogram();
+                  break;
+              }
+              // Local reset retains the existing selection behavior.
+              Q_FALLTHROUGH();
+            case TupProjectRequest::Paste:
               {
                   emit frameChanged(response->getFrameIndex());
                   guiScene->setCurrentFrame(response->getLayerIndex(), response->getFrameIndex());

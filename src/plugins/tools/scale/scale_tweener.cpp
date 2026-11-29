@@ -896,6 +896,17 @@ void ScaleTweener::layerResponse(const TupLayerResponse *event)
 
 void ScaleTweener::frameResponse(const TupFrameResponse *event)
 {
+    if (event->getAction() == TupProjectRequest::Reset && scene && configPanel
+            && scene->currentSceneIndex() == event->getSceneIndex()) {
+        // The frame remains in Undo storage, but its tweens are no longer active.
+        // Rebuild the editor list and discard references to the old selection.
+        clearSelection();
+        currentTween = nullptr;
+        configPanel->setCurrentTween(nullptr);
+        init(scene);
+        return;
+    }
+
     if (configPanel && scene && scene->currentScene())
         configPanel->updateTimelineContext(framesCount(), scene->currentFrameIndex());
 

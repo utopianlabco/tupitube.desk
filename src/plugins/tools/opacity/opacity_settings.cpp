@@ -103,6 +103,8 @@ void OpacitySettings::setInnerForm()
     startingLabel->setAlignment(Qt::AlignVCenter);
 
     initFrame = new QSpinBox;
+    // Only committed text edits may change the tween duration.
+    initFrame->setKeyboardTracking(false);
     initFrame->setEnabled(false);
     initFrame->setMaximum(999);
     connect(initFrame, SIGNAL(valueChanged(int)), this, SLOT(updateRangeFromInit(int)));
@@ -111,6 +113,8 @@ void OpacitySettings::setInnerForm()
     endingLabel->setAlignment(Qt::AlignVCenter);
 
     endFrame = new QSpinBox;
+    // Only committed text edits may change the tween duration.
+    endFrame->setKeyboardTracking(false);
     endFrame->setEnabled(true);
     endFrame->setMaximum(999);
     endFrame->setValue(1);
@@ -245,6 +249,7 @@ void OpacitySettings::setParameters(const QString &name, int framesCount, int in
 
     // Initialize Iterations exactly once, from the actual inclusive range.
     stepsCounter = totalSteps();
+    iterationsField->setMaximum(qMax(1, stepsCounter));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
     iterationsField->setValue(qMax(1, stepsCounter));
 }
@@ -264,7 +269,9 @@ void OpacitySettings::setParameters(TupItemTweener *currentTween)
 
     initFrame->setEnabled(true);
     initFrame->setValue(currentTween->getInitFrame() + 1);
+    const bool endSignalsBlocked = endFrame->blockSignals(true);
     endFrame->setValue(currentTween->getInitFrame() + currentTween->getFrames());
+    endFrame->blockSignals(endSignalsBlocked);
 
     int end = endFrame->value();
     updateRangeFromEnd(end);
@@ -411,11 +418,7 @@ QString OpacitySettings::tweenToXml(int currentScene, int currentLayer, int curr
     double endFactor = comboEndFactor->value();
     root.setAttribute("endOpacityFactor", QString::number(endFactor));
 
-    int iterations = iterationsField->value();
-    if (iterations == 0) {
-        iterations = 1;
-        iterationsField->setValue(1);
-    }
+    const int iterations = qBound(1, iterationsField->value(), qMax(1, stepsCounter));
     root.setAttribute("opacityIterations", iterations);
 
     bool loop = loopBox->isChecked();
@@ -488,6 +491,7 @@ void OpacitySettings::showPropertiesForm()
 
 void OpacitySettings::checkFramesRange()
 {
+    const int previousIterations = iterationsField->value();
     int begin = initFrame->value();
     int end = endFrame->value();
 
@@ -504,6 +508,9 @@ void OpacitySettings::checkFramesRange()
     }
 
     stepsCounter = end - begin + 1;
+    const int maximumIterations = qMax(1, stepsCounter);
+    iterationsField->setMaximum(maximumIterations);
+    iterationsField->setValue(qBound(1, previousIterations, maximumIterations));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
 }
 
@@ -525,6 +532,7 @@ void OpacitySettings::updateReverseCheckbox(int state)
 
 void OpacitySettings::updateRangeFromInit(int begin)
 {
+    const int previousIterations = iterationsField->value();
     emit startingPointChanged(begin - 1);
 
     if (mode == TupToolPlugin::Edit && stepsCounter > 0) {
@@ -532,17 +540,32 @@ void OpacitySettings::updateRangeFromInit(int begin)
         endFrame->blockSignals(true);
         endFrame->setValue(end);
         endFrame->blockSignals(false);
-    } else {
-        const int end = endFrame->value();
-        stepsCounter = end - begin + 1;
+    } else if (endFrame->value() < begin) {
+        endFrame->blockSignals(true);
+        endFrame->setValue(begin);
+        endFrame->blockSignals(false);
     }
+    stepsCounter = endFrame->value() - begin + 1;
 
+    const int maximumIterations = qMax(1, stepsCounter);
+    iterationsField->setMaximum(maximumIterations);
+    iterationsField->setValue(qBound(1, previousIterations, maximumIterations));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
 }
 
 void OpacitySettings::updateRangeFromEnd(int end)
 {
+    const int previousIterations = iterationsField->value();
     int begin = initFrame->value();
+    if (end < begin) {
+        endFrame->blockSignals(true);
+        endFrame->setValue(begin);
+        endFrame->blockSignals(false);
+        end = begin;
+    }
     stepsCounter = end - begin + 1;
+    const int maximumIterations = qMax(1, stepsCounter);
+    iterationsField->setMaximum(maximumIterations);
+    iterationsField->setValue(qBound(1, previousIterations, maximumIterations));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
 }

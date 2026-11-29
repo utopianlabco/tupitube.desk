@@ -521,9 +521,10 @@ void TupProject::fromXml(const QString &xml)
                         if (e1.tagName() == "author") {
                             if (e1.firstChild().isText())
                                 setAuthor(e1.text());
-                        } else if (e1.tagName() == "bgcolor") { // Legacy parameter
-                            if (!e1.text().isEmpty())
-                                currentBgColor = QColor(e1.text());
+                        } else if (e1.tagName() == "bgcolor" || e1.tagName() == "defaultBgColor") {
+                            const QColor savedColor(e1.text());
+                            if (savedColor.isValid())
+                                currentBgColor = savedColor;
                         } else if (e1.tagName() == "description") {
                             if (e1.firstChild().isText())
                                 setDescription(e1.text());
@@ -583,6 +584,9 @@ QDomElement TupProject::toXml(QDomDocument &doc) const
     QString frames = QString::number(fps);
     fpsElement.appendChild(doc.createTextNode(frames));
 
+    QDomElement defaultColor = doc.createElement("defaultBgColor");
+    defaultColor.appendChild(doc.createTextNode(currentBgColor.name()));
+    meta.appendChild(defaultColor);
     meta.appendChild(author);
     meta.appendChild(description);
     meta.appendChild(size);

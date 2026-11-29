@@ -92,6 +92,7 @@ class TUPITUBE_EXPORT TupItemTweener : public QObject, public TupAbstractSeriali
         void setFrames(int getFrames);
 
         int getFrames() const;
+        bool hasValidParameters();
         int getInitFrame();
         int getInitLayer();
         int getInitScene();

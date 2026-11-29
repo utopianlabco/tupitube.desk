@@ -1392,6 +1392,12 @@ bool TupCommandExecutor::setTween(TupItemResponse *response)
             return false;
         replacement = new TupItemTweener();
         replacement->fromXml(requestedXml);
+        // Historical Undo/Redo snapshots must be restored exactly as captured.
+        if (response->getMode() == TupProjectResponse::Do
+                && !replacement->hasValidParameters()) {
+            delete replacement;
+            return false;
+        }
         targetId = replacement->tweenId().trimmed();
     }
     if (targetId.isEmpty()) {

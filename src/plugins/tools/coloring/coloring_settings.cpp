@@ -125,6 +125,8 @@ void ColoringSettings::setInnerForm()
     startingLabel->setAlignment(Qt::AlignVCenter);
 
     initFrame = new QSpinBox;
+    // Only committed text edits may change the tween duration.
+    initFrame->setKeyboardTracking(false);
     initFrame->setEnabled(false);
     initFrame->setMaximum(999);
     connect(initFrame, SIGNAL(valueChanged(int)), this, SLOT(updateRangeFromInit(int)));
@@ -133,6 +135,8 @@ void ColoringSettings::setInnerForm()
     endingLabel->setAlignment(Qt::AlignVCenter);
 
     endFrame = new QSpinBox;
+    // Only committed text edits may change the tween duration.
+    endFrame->setKeyboardTracking(false);
     endFrame->setEnabled(true);
     endFrame->setMaximum(999);
     endFrame->setValue(1);
@@ -288,6 +292,7 @@ void ColoringSettings::setParameters(const QString &name, int framesCount, int i
     // Default new tweens to a full-range color transition. Existing
     // tweens restore their own iteration count in setParameters().
     totalStepsCount = totalSteps();
+    iterationsCombo->setMaximum(qMax(1, totalStepsCount));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(totalStepsCount));
     iterationsCombo->setValue(qMax(1, totalStepsCount));
 }
@@ -308,7 +313,9 @@ void ColoringSettings::setParameters(TupItemTweener *currentTween)
 
     initFrame->setEnabled(true);
     initFrame->setValue(currentTween->getInitFrame() + 1);
+    const bool endSignalsBlocked = endFrame->blockSignals(true);
     endFrame->setValue(currentTween->getInitFrame() + currentTween->getFrames());
+    endFrame->blockSignals(endSignalsBlocked);
 
     int end = endFrame->value();
     updateRangeFromEnd(end);
@@ -494,11 +501,7 @@ QString ColoringSettings::tweenToXml(int currentScene, int currentLayer, int cur
                        + "," + QString::number(endingBlue);
     root.setAttribute("endingColor", colorText);
 
-    int iterations = iterationsCombo->value();
-    if (iterations == 0) {
-       iterations = 1;
-       iterationsCombo->setValue(1);
-    }
+    const int iterations = qBound(1, iterationsCombo->value(), qMax(1, totalStepsCount));
     root.setAttribute("colorIterations", iterations);
 
     bool loop = loopBox->isChecked();
@@ -598,6 +601,7 @@ void ColoringSettings::showPropertiesForm()
 
 void ColoringSettings::checkFramesRange()
 {
+    const int previousIterations = iterationsCombo->value();
     int begin = initFrame->value();
     int end = endFrame->value();
 
@@ -614,6 +618,9 @@ void ColoringSettings::checkFramesRange()
     }
 
     totalStepsCount = end - begin + 1;
+    const int maximumIterations = qMax(1, totalStepsCount);
+    iterationsCombo->setMaximum(maximumIterations);
+    iterationsCombo->setValue(qBound(1, previousIterations, maximumIterations));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(totalStepsCount));
 }
 
@@ -658,6 +665,7 @@ QString ColoringSettings::labelColor(QColor color) const
 
 void ColoringSettings::updateRangeFromInit(int begin)
 {
+    const int previousIterations = iterationsCombo->value();
     emit startingPointChanged(begin - 1);
 
     if (mode == TupToolPlugin::Edit && totalStepsCount > 0) {
@@ -665,17 +673,32 @@ void ColoringSettings::updateRangeFromInit(int begin)
         endFrame->blockSignals(true);
         endFrame->setValue(end);
         endFrame->blockSignals(false);
-    } else {
-        const int end = endFrame->value();
-        totalStepsCount = end - begin + 1;
+    } else if (endFrame->value() < begin) {
+        endFrame->blockSignals(true);
+        endFrame->setValue(begin);
+        endFrame->blockSignals(false);
     }
+    totalStepsCount = endFrame->value() - begin + 1;
 
+    const int maximumIterations = qMax(1, totalStepsCount);
+    iterationsCombo->setMaximum(maximumIterations);
+    iterationsCombo->setValue(qBound(1, previousIterations, maximumIterations));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(totalStepsCount));
 }
 
 void ColoringSettings::updateRangeFromEnd(int end)
 {
+    const int previousIterations = iterationsCombo->value();
     int begin = initFrame->value();
+    if (end < begin) {
+        endFrame->blockSignals(true);
+        endFrame->setValue(begin);
+        endFrame->blockSignals(false);
+        end = begin;
+    }
     totalStepsCount = end - begin + 1;
+    const int maximumIterations = qMax(1, totalStepsCount);
+    iterationsCombo->setMaximum(maximumIterations);
+    iterationsCombo->setValue(qBound(1, previousIterations, maximumIterations));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(totalStepsCount));
 }

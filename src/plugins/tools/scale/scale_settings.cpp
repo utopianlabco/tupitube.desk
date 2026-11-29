@@ -105,6 +105,8 @@ void ScaleSettings::setInnerForm()
     startingLabel->setAlignment(Qt::AlignVCenter);
 
     initFrameSpin = new QSpinBox();
+    // Only committed text edits may change the tween duration.
+    initFrameSpin->setKeyboardTracking(false);
     initFrameSpin->setEnabled(false);
     initFrameSpin->setMaximum(999);
     connect(initFrameSpin, SIGNAL(valueChanged(int)), this, SLOT(updateRangeFromInit(int)));
@@ -113,6 +115,8 @@ void ScaleSettings::setInnerForm()
     endingLabel->setAlignment(Qt::AlignVCenter);
 
     endFrameSpin = new QSpinBox();
+    // Only committed text edits may change the tween duration.
+    endFrameSpin->setKeyboardTracking(false);
     endFrameSpin->setEnabled(true);
     endFrameSpin->setValue(1);
     endFrameSpin->setMaximum(999);
@@ -155,7 +159,7 @@ void ScaleSettings::setInnerForm()
 
     comboFactor = new QDoubleSpinBox;
     comboFactor->setDecimals(3);
-    comboFactor->setMinimum(0.0);
+    comboFactor->setMinimum(0.1);
     comboFactor->setMaximum(10);
     comboFactor->setSingleStep(0.005);
     comboFactor->setValue(1.100);
@@ -246,6 +250,7 @@ void ScaleSettings::setParameters(const QString &name, int framesCount, int init
 
     // Initialize Iterations exactly once, from the actual inclusive range.
     stepsCounter = totalSteps();
+    iterationsField->setMaximum(qMax(1, stepsCounter));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
     iterationsField->setValue(qMax(1, stepsCounter));
 }
@@ -266,7 +271,9 @@ void ScaleSettings::setParameters(TupItemTweener *currentTween)
     initFrameSpin->setEnabled(true);
     initFrameSpin->setValue(currentTween->getInitFrame() + 1);
 
+    const bool endSignalsBlocked = endFrameSpin->blockSignals(true);
     endFrameSpin->setValue(currentTween->getInitFrame() + currentTween->getFrames());
+    endFrameSpin->blockSignals(endSignalsBlocked);
 
     int end = endFrameSpin->value();
     updateRangeFromEnd(end);
@@ -419,14 +426,10 @@ QString ScaleSettings::tweenToXml(int currentScene, int currentLayer, int curren
     scaleAxes = TupItemTweener::TransformAxes(comboAxes->currentIndex());
     root.setAttribute("scaleAxes", scaleAxes);
 
-    double factor = comboFactor->value();
+    const double factor = qMax(0.1, comboFactor->value());
     root.setAttribute("scaleFactor", QString::number(factor));
 
-    int iterations = iterationsField->value();
-    if (iterations == 0) {
-        iterations = 1;
-        iterationsField->setValue(iterations);
-    }
+    const int iterations = qBound(1, iterationsField->value(), qMax(1, stepsCounter));
 
     root.setAttribute("scaleIterations", iterations);
 
@@ -486,13 +489,8 @@ QString ScaleSettings::tweenToXml(int currentScene, int currentLayer, int curren
                  lastScaleX = scaleX;
                  lastScaleY = scaleY;
              } else if (reverse) { // if reverse option is enabled
-                 // Zero is an allowed scale factor and cannot be inverted.
-                 // Replay the zero-factor forward state for this reverse step.
-                 const int exponent = qMax(0, 2 * iterations - 1 - cycle);
-                 scaleX = factorX == 0.0 ? (exponent == 0 ? initialXScaleFactor : 0.0)
-                                         : scaleX / factorX;
-                 scaleY = factorY == 0.0 ? (exponent == 0 ? initialYScaleFactor : 0.0)
-                                         : scaleY / factorY;
+                 scaleX /= factorX;
+                 scaleY /= factorY;
                  lastScaleX = scaleX;
                  lastScaleY = scaleY;
                  if (cycle < reverseTop)
@@ -528,6 +526,7 @@ void ScaleSettings::showPropertiesForm()
 
 void ScaleSettings::checkFramesRange()
 {
+    const int previousIterations = iterationsField->value();
     int begin = initFrameSpin->value();
     int end = endFrameSpin->value();
 
@@ -544,6 +543,9 @@ void ScaleSettings::checkFramesRange()
     }
 
     stepsCounter = end - begin + 1;
+    const int maximumIterations = qMax(1, stepsCounter);
+    iterationsField->setMaximum(maximumIterations);
+    iterationsField->setValue(qBound(1, previousIterations, maximumIterations));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
 }
 
@@ -565,6 +567,7 @@ void ScaleSettings::updateReverseCheckbox(int state)
 
 void ScaleSettings::updateRangeFromInit(int begin)
 {
+    const int previousIterations = iterationsField->value();
     emit startingPointChanged(begin - 1);
 
     if (mode == TupToolPlugin::Edit && stepsCounter > 0) {
@@ -572,17 +575,32 @@ void ScaleSettings::updateRangeFromInit(int begin)
         endFrameSpin->blockSignals(true);
         endFrameSpin->setValue(end);
         endFrameSpin->blockSignals(false);
-    } else {
-        const int end = endFrameSpin->value();
-        stepsCounter = end - begin + 1;
+    } else if (endFrameSpin->value() < begin) {
+        endFrameSpin->blockSignals(true);
+        endFrameSpin->setValue(begin);
+        endFrameSpin->blockSignals(false);
     }
+    stepsCounter = endFrameSpin->value() - begin + 1;
 
+    const int maximumIterations = qMax(1, stepsCounter);
+    iterationsField->setMaximum(maximumIterations);
+    iterationsField->setValue(qBound(1, previousIterations, maximumIterations));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
 }
 
 void ScaleSettings::updateRangeFromEnd(int end) 
 {
+    const int previousIterations = iterationsField->value();
     int begin = initFrameSpin->value();
+    if (end < begin) {
+        endFrameSpin->blockSignals(true);
+        endFrameSpin->setValue(begin);
+        endFrameSpin->blockSignals(false);
+        end = begin;
+    }
     stepsCounter = end - begin + 1;
+    const int maximumIterations = qMax(1, stepsCounter);
+    iterationsField->setMaximum(maximumIterations);
+    iterationsField->setValue(qBound(1, previousIterations, maximumIterations));
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
 }

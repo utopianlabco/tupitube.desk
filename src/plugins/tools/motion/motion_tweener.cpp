@@ -1895,9 +1895,12 @@ void MotionTweener::itemResponse(const TupItemResponse *response)
             return;
 
         const QString selectedId = configPanel->getTweenIdFromList().trimmed();
+        const QString editedTweenId = !selectedId.isEmpty() ? selectedId : currentTweenId;
         TupScene *sceneData = scene ? scene->currentScene() : nullptr;
         TupItemTweener *selected = sceneData && !selectedId.isEmpty()
                 ? sceneData->tweenById(selectedId) : nullptr;
+        TupItemTweener *edited = sceneData && !editedTweenId.isEmpty()
+                ? sceneData->tweenById(editedTweenId) : nullptr;
         if (configPanel->mode() == TupToolPlugin::Edit && !selected) {
             // The edited tween was removed by Undo. Clear the editor's
             // canvas path and nodes before resetting the properties UI.
@@ -1920,8 +1923,18 @@ void MotionTweener::itemResponse(const TupItemResponse *response)
             affectedTweenId = applyDocument.documentElement()
                     .attribute(QStringLiteral("tween_id")).trimmed();
         if (configPanel->mode() == TupToolPlugin::Edit && selected
-                && !selectedId.isEmpty() && selectedId == affectedTweenId) {
+                && !selectedId.isEmpty()
+                && (affectedTweenId.isEmpty() || selectedId == affectedTweenId)) {
+            // Some authoritative restore paths may not expose tween_id in arg
+            // consistently across local result/event handlers. When the edited
+            // tween still exists, always reload its properties from model state.
             refreshRebasedTween(selectedId);
+        } else if (configPanel->mode() == TupToolPlugin::Edit
+                   && edited && !editedTweenId.isEmpty()
+                   && (affectedTweenId.isEmpty() || editedTweenId == affectedTweenId)) {
+            // Fallback when tween manager selection is temporarily unavailable
+            // during authoritative Undo/Redo propagation.
+            refreshRebasedTween(editedTweenId);
         }
         refreshTweenList();
         return;
@@ -1992,11 +2005,13 @@ void MotionTweener::itemResponse(const TupItemResponse *response)
         // the stack, because rebuilding linePath then would invalidate its
         // active mouse-release handler.
         const QString selectedTweenId = configPanel->getTweenIdFromList().trimmed();
+        const QString editedTweenId = !selectedTweenId.isEmpty()
+                ? selectedTweenId : currentTweenId;
         TupScene *sceneData = scene ? scene->currentScene() : nullptr;
-        if (!selectedTweenId.isEmpty() && sceneData
-                && sceneData->tweenById(selectedTweenId)
+        if (!editedTweenId.isEmpty() && sceneData
+                && sceneData->tweenById(editedTweenId)
                 && configPanel->mode() == TupToolPlugin::Edit) {
-            refreshRebasedTween(selectedTweenId);
+            refreshRebasedTween(editedTweenId);
         } else {
             refreshTweenList();
         }

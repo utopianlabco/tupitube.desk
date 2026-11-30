@@ -103,14 +103,12 @@ int TupCommandExecutor::resolveItemIndex(TupFrame *frame, TupItemResponse *respo
     if (!frame || !response)
         return -1;
 
-    if (response->getItemType() == TupLibraryObject::Svg)
-        return response->getItemIndex();
-
     const QString objectId = response->getObjectId().trimmed();
     if (objectId.isEmpty())
         return response->getItemIndex();
 
-    const int resolvedIndex = frame->graphicIndexById(objectId);
+    const int resolvedIndex = response->getItemType() == TupLibraryObject::Svg
+        ? frame->svgIndexById(objectId) : frame->graphicIndexById(objectId);
 
     #ifdef TUP_DEBUG
         qDebug() << "[TupCommandExecutor::resolveItemIndex()] - objectId:" << objectId
@@ -210,7 +208,7 @@ bool TupCommandExecutor::duplicateScene(TupSceneResponse *response)
         return true; // Silent skip for invalid scene
 
     if (response->getMode() == TupProjectResponse::Do) {
-        bool result = project->duplicateScene(sceneIndex, response->getArg().toString());
+        bool result = project->duplicateScene(sceneIndex, response->getArg().toString(), response->getCommandId());
         if (!result)
             return false;
         emit responsed(response);

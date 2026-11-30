@@ -132,6 +132,9 @@ class TUPITUBE_EXPORT TupFrame : public QObject, public TupAbstractSerializable
         TupGraphicObject *graphicAt(int position) const;
         TupGraphicObject *graphicById(const QString &objectId) const;
         int graphicIndexById(const QString &objectId) const;
+        TupSvgItem *svgById(const QString &objectId) const;
+        int svgIndexById(const QString &objectId) const;
+        void assignCopiedSvgIds(const QString &commandId, const QString &copyKey);
         TupSvgItem *svgAt(int position) const; 
         QGraphicsItem *item(int position) const;
        

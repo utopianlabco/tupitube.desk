@@ -107,7 +107,8 @@ class TUPITUBE_EXPORT TupProject : public QObject, public TupAbstractSerializabl
         TupScene *createScene(QString name, int pos, bool loaded = false);
         void updateScene(int pos, TupScene *scene);
         bool restoreScene(int pos);
-        bool duplicateScene(int pos, const QString &sceneName);
+        bool duplicateScene(int pos, const QString &sceneName, const QString &commandId);
+        void migrateSvgInstanceIds();
         bool removeScene(int pos);
         bool resetScene(int pos, const QString &newName);
         QString recoverScene(int pos);
@@ -119,7 +120,8 @@ class TUPITUBE_EXPORT TupProject : public QObject, public TupAbstractSerializabl
         bool addFolder(const QString &name);
         bool removeFolder(const QString &name);
 
-        bool insertSymbolIntoFrame(TupProject::Mode spaceMode, const QString &name, int scene, int layer, int frame);
+        bool insertSymbolIntoFrame(TupProject::Mode spaceMode, const QString &name, int scene, int layer, int frame,
+                                   const QString &objectId = QString());
         bool removeSymbolFromFrame(const QString &name, TupLibraryObject::ObjectType type);
 
         bool updateSymbolId(TupLibraryObject::ObjectType type, const QString &oldId, const QString &newId);

@@ -65,6 +65,16 @@ QString TupSvgItem::symbolName() const
     return name;
 }
 
+QString TupSvgItem::objectId() const
+{
+    return persistentObjectId;
+}
+
+void TupSvgItem::setObjectId(const QString &objectId)
+{
+    persistentObjectId = objectId.trimmed();
+}
+
 QString TupSvgItem::itemPath() const
 {
     return path;
@@ -141,6 +151,8 @@ QDomElement TupSvgItem::toXml(QDomDocument &doc) const
 
     QDomElement root = doc.createElement("svg");
     root.setAttribute("id", name);
+    if (!persistentObjectId.isEmpty())
+        root.setAttribute(QStringLiteral("object_id"), persistentObjectId);
     root.appendChild(TupSerializer::properties(this, doc));
 
     int total = tweens.count();

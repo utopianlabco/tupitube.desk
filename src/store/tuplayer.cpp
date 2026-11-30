@@ -386,7 +386,7 @@ bool TupLayer::exchangeFrame(int from, int to)
     return true;
 }
 
-bool TupLayer::extendFrame(int pos, int times)
+bool TupLayer::extendFrame(int pos, int times, const QString &commandId)
 {
     if (pos < 0 || pos >= frames.count())
         return false;
@@ -400,6 +400,7 @@ bool TupLayer::extendFrame(int pos, int times)
         for (int i=1; i<=times; i++) {
             TupFrame *frame = new TupFrame(this);
             frame->fromXml(data);
+            frame->assignCopiedSvgIds(commandId, QStringLiteral("extend:%1").arg(i));
             frames.insert(pos + i, frame);
             framesCounter++;
         }

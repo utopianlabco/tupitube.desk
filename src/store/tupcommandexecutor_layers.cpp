@@ -88,7 +88,7 @@ bool TupCommandExecutor::duplicateLayer(TupLayerResponse *response)
 
     TupScene *scene = project->sceneAt(sceneIndex);
     if (scene) {
-        if (scene->duplicateLayer(layerIndex)) {
+        if (scene->duplicateLayer(layerIndex, response->getCommandId())) {
             emit responsed(response);
             return true;
         }

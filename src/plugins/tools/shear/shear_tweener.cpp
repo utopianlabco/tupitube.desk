@@ -543,6 +543,10 @@ void ShearTweener::applyTween()
                 TupGraphicObject *graphicObject = scene->currentFrame()->graphicAt(objectIndex);
                 if (graphicObject)
                     objectId = graphicObject->objectId();
+            } else if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
+                objectId = svg->objectId();
+                if (objectId.trimmed().isEmpty() || objectIndex < 0)
+                    continue;
             }
 
             TupProjectRequest request = TupRequestBuilder::createItemRequest(
@@ -582,12 +586,12 @@ void ShearTweener::applyTween()
 
             QString representativeObjectId;
             int representativeObjectIndex = -1;
+            bool requiresSetTweenFallback = false;
 
             foreach (QGraphicsItem *item, objects) {
                 if (qgraphicsitem_cast<TupSvgItem *>(item)) {
-                    TOsd::self()->display(TOsd::Error, tr("Shear tween rebase currently requires native objects."));
-                    QApplication::restoreOverrideCursor();
-                    return;
+                    requiresSetTweenFallback = true;
+                    break;
                 }
 
                 const int sourceIndex = sourceFrame->indexOf(item);
@@ -626,20 +630,61 @@ void ShearTweener::applyTween()
                 }
             }
 
-            if (root.firstChildElement(QStringLiteral("member")).isNull()) {
+            if (requiresSetTweenFallback) {
+                semanticRebase = false;
+                foreach (QGraphicsItem *item, objects) {
+                    TupLibraryObject::ObjectType type = TupLibraryObject::Item;
+                    int objectIndex = sourceFrame->indexOf(item);
+
+                    if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
+                        type = TupLibraryObject::Svg;
+                        objectIndex = sourceFrame->indexOf(svg);
+                    }
+
+                    QString objectId;
+                    if (type == TupLibraryObject::Item) {
+                        TupGraphicObject *graphicObject = sourceFrame->graphicAt(objectIndex);
+                        if (graphicObject)
+                            objectId = graphicObject->objectId();
+                    } else if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
+                        objectId = svg->objectId();
+                    }
+
+                    if (objectId.trimmed().isEmpty() || objectIndex < 0)
+                        continue;
+
+                    const QPointF memberOrigin =
+                            (qgraphicsitem_cast<QGraphicsItemGroup *>(item)
+                             || qgraphicsitem_cast<TupPathItem *>(item))
+                            ? requestedSceneOrigin : item->mapFromParent(requestedSceneOrigin);
+                    TupProjectRequest request = TupRequestBuilder::createItemRequest(
+                                initScene, initLayer, initFrame, objectIndex,
+                                QPointF(), scene->getSpaceContext(), type,
+                                TupProjectRequest::SetTween,
+                                configPanel->tweenToXml(initScene, initLayer, initFrame,
+                                                        tweenId, memberOrigin),
+                                QByteArray(), QString(), QString(), objectId);
+                    emit requested(&request);
+                }
+            }
+
+            if (!requiresSetTweenFallback
+                    && root.firstChildElement(QStringLiteral("member")).isNull()) {
                 TOsd::self()->display(TOsd::Error, tr("Shear tween has no native members to rebase."));
                 QApplication::restoreOverrideCursor();
                 return;
             }
 
-            rebaseDocument.appendChild(root);
-            TupProjectRequest request = TupRequestBuilder::createItemRequest(
-                        initScene, previousInitLayer, previousInitFrame,
-                        representativeObjectIndex, QPointF(), scene->getSpaceContext(),
-                        TupLibraryObject::Item, TupProjectRequest::RebaseTween,
-                        rebaseDocument.toString(), QByteArray(), QString(), QString(),
-                        representativeObjectId);
-            emit requested(&request);
+            if (!requiresSetTweenFallback) {
+                rebaseDocument.appendChild(root);
+                TupProjectRequest request = TupRequestBuilder::createItemRequest(
+                            initScene, previousInitLayer, previousInitFrame,
+                            representativeObjectIndex, QPointF(), scene->getSpaceContext(),
+                            TupLibraryObject::Item, TupProjectRequest::RebaseTween,
+                            rebaseDocument.toString(), QByteArray(), QString(), QString(),
+                            representativeObjectId);
+                emit requested(&request);
+            }
         } else {
             TupScene *sceneData = scene->currentScene();
             TupLayer *layer = sceneData->layerAt(initLayer);
@@ -663,6 +708,10 @@ void ShearTweener::applyTween()
                     TupGraphicObject *graphicObject = frame->graphicAt(objectIndex);
                     if (graphicObject)
                         objectId = graphicObject->objectId();
+                } else if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
+                    objectId = svg->objectId();
+                    if (objectId.trimmed().isEmpty() || objectIndex < 0)
+                        continue;
                 }
 
                 const QPointF memberOrigin =
@@ -761,6 +810,9 @@ void ShearTweener::removeTweenFromProject(const QString &tweenId)
         if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
             type = TupLibraryObject::Svg;
             objectIndex = frame->indexOf(svg);
+            objectId = svg->objectId().trimmed();
+            if (objectId.isEmpty())
+                continue;
         } else {
             objectIndex = frame->indexOf(item);
             TupGraphicObject *graphicObject = frame->graphicAt(objectIndex);

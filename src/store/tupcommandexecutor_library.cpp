@@ -115,7 +115,8 @@ bool TupCommandExecutor::insertSymbolIntoFrame(TupLibraryResponse *response)
 
     if (project->scenesCount() > 0) {
         if (project->insertSymbolIntoFrame(response->getSpaceMode(), response->getArg().toString(), 
-            response->getSceneIndex(), response->getLayerIndex(), response->getFrameIndex())) {
+            response->getSceneIndex(), response->getLayerIndex(), response->getFrameIndex(),
+            response->getCommandId())) {
             emit responsed(response);
             return true;
         } 

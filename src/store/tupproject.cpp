@@ -45,6 +45,9 @@
 #include "tupprojectresponse.h"
 #include "tupprojectloader.h"
 #include "talgorithm.h"
+#include <QUuid>
+#include <QSet>
+#include <QPair>
 
 TupProject::TupProject(QObject *parent) : QObject(parent)
 {
@@ -326,7 +329,7 @@ bool TupProject::restoreScene(int sceneIndex)
     return false;
 }
 
-bool TupProject::duplicateScene(int sceneIndex, const QString &sceneName)
+bool TupProject::duplicateScene(int sceneIndex, const QString &sceneName, const QString &commandId)
 {
     #ifdef TUP_DEBUG
         qDebug() << "[TupProject::duplicateScene()] - sceneIndex ->" << sceneIndex;
@@ -339,7 +342,11 @@ bool TupProject::duplicateScene(int sceneIndex, const QString &sceneName)
         QDomElement rootElement = doc.documentElement();
         rootElement.setAttribute("name", sceneName);
 
-        createScene(sceneName, sceneIndex + 1, true)->fromXml(doc.toString());
+        TupScene *copy = createScene(sceneName, sceneIndex + 1, true);
+        if (!copy)
+            return false;
+        copy->fromXml(doc.toString());
+        copy->assignCopiedSvgIds(commandId);
         sceneCounter++;
     } else {
         return false;
@@ -752,7 +759,7 @@ bool TupProject::removeSound(const QString &name)
 }
 
 bool TupProject::insertSymbolIntoFrame(TupProject::Mode spaceMode, const QString &name, int sceneIndex, 
-                                       int layerIndex, int frameIndex)
+                                       int layerIndex, int frameIndex, const QString &objectId)
 {    
     #ifdef TUP_DEBUG
         qDebug() << "[TupProject::insertSymbolIntoFrame()] - spaceMode ->" << spaceMode;
@@ -841,6 +848,7 @@ bool TupProject::insertSymbolIntoFrame(TupProject::Mode spaceMode, const QString
                          QString path(object->getDataPath());
                          TupSvgItem *svgItem = new TupSvgItem(path, frame);
                          svgItem->setSymbolName(name);
+                         svgItem->setObjectId(objectId);
 
                          int svgW = static_cast<int> (svgItem->boundingRect().width());
                          int svgH = static_cast<int> (svgItem->boundingRect().height());
@@ -1100,6 +1108,63 @@ bool TupProject::isLibraryEmpty()
 void TupProject::emitResponse(TupProjectResponse *response)
 {
     emit responsed(response);
+}
+
+void TupProject::migrateSvgInstanceIds()
+{
+    // IDs are scoped to a project. Identical serialized legacy projects on
+    // different peers must produce the same IDs, independent of cache paths.
+    const QUuid ns(QStringLiteral("{e471f2b0-59c7-5d9c-8d5f-9f5785d12f92}"));
+    QList<QPair<TupSvgItem *, QString> > instances;
+    const auto collect = [&instances](TupFrame *frame, const QString &key) {
+        if (!frame)
+            return;
+        for (int i = 0; i < frame->svgItemsCount(); ++i) {
+            TupSvgItem *item = frame->svgAt(i);
+            if (item)
+                instances.append(qMakePair(item, key + QStringLiteral(":") + QString::number(i)));
+        }
+    };
+    for (int s = 0; s < scenesCount(); ++s) {
+        TupScene *scene = sceneAt(s);
+        if (!scene)
+            continue;
+        const QString prefix = QStringLiteral("scene:%1:").arg(s);
+        for (int l = 0; l < scene->layersCount(); ++l) {
+            TupLayer *layer = scene->layerAt(l);
+            if (!layer)
+                continue;
+            for (int f = 0; f < layer->framesCount(); ++f)
+                collect(layer->frameAt(f), prefix + QStringLiteral("layer:%1:frame:%2").arg(l).arg(f));
+        }
+        TupBackground *bg = scene->sceneBackground();
+        if (bg) {
+            collect(bg->vectorStaticFrame(), prefix + QStringLiteral("bg:static"));
+            collect(bg->vectorDynamicFrame(), prefix + QStringLiteral("bg:dynamic"));
+            collect(bg->vectorForegroundFrame(), prefix + QStringLiteral("bg:foreground"));
+        }
+    }
+    // Reserve all existing UUIDs before generating replacements, so a legacy
+    // item cannot claim a valid ID belonging to a later item in the snapshot.
+    QSet<QUuid> reserved;
+    for (const auto &entry : instances) {
+        const QUuid id(entry.first->objectId());
+        if (!id.isNull())
+            reserved.insert(id);
+    }
+    QSet<QUuid> seen;
+    for (const auto &entry : instances) {
+        QUuid id(entry.first->objectId());
+        if (id.isNull() || seen.contains(id)) {
+            int attempt = 0;
+            do {
+                id = QUuid::createUuidV5(ns, (QStringLiteral("legacy-svg:") + entry.second
+                    + QStringLiteral(":") + QString::number(attempt++)).toUtf8());
+            } while (reserved.contains(id) || seen.contains(id));
+            entry.first->setObjectId(id.toString(QUuid::WithoutBraces));
+        }
+        seen.insert(id);
+    }
 }
 
 void TupProject::setOpen(bool open)

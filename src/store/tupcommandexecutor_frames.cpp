@@ -436,7 +436,7 @@ bool TupCommandExecutor::extendFrame(TupFrameResponse *response)
         TupLayer *layer = scene->layerAt(layerIndex);
         if (layer) {
             if (response->getMode() == TupProjectResponse::Do || response->getMode() == TupProjectResponse::Redo) {
-                if (layer->extendFrame(pos, times)) {
+                if (layer->extendFrame(pos, times, response->getCommandId())) {
                     emit responsed(response);
                     return true;
                 }
@@ -525,6 +525,8 @@ bool TupCommandExecutor::pasteFrameSelection(TupFrameResponse *response)
                             for (int j=pos; j<frameLimit; j++) {
                                 TupFrame *frame = new TupFrame(layer);
                                 frame->fromXml(selectionFramesCopy.at(index));
+                                frame->assignCopiedSvgIds(response->getCommandId(),
+                                    QStringLiteral("paste:%1:%2:%3").arg(sceneIndex).arg(i).arg(j));
                                 layer->setFrame(j, frame);
                                 index++;
                             }

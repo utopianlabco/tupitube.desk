@@ -103,7 +103,8 @@ class TUPITUBE_EXPORT TupScene : public QObject, public TupAbstractSerializable
         void setLayers(const Layers &);
 
         bool removeLayer(int index);
-        bool duplicateLayer(int index);
+        bool duplicateLayer(int index, const QString &commandId);
+        void assignCopiedSvgIds(const QString &commandId);
 
         TupLayer *createLayer(QString name, int position, bool loadingFromFile = false);
         void addLayer(const QString &xml);

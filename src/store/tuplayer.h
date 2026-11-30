@@ -88,7 +88,7 @@ class TUPITUBE_EXPORT TupLayer : public QObject, public TupAbstractSerializable
 
         bool moveFrame(int from, int to);
         bool exchangeFrame(int from, int to);
-        bool extendFrame(int pos, int times);
+        bool extendFrame(int pos, int times, const QString &commandId = QString());
         
         TupFrame *frameAt(int position) const;
 

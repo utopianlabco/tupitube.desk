@@ -159,6 +159,8 @@ bool TupCommandExecutor::createItem(TupItemResponse *response)
                         if (response->getMode() == TupProjectResponse::Do) {
                             TupSvgItem *svg = frame->createSvgItem(point, xml);
                             if (svg) {
+                                // Creation/paste is a new instance, not a restoration.
+                                svg->setObjectId(response->getCommandId());
                                 response->setItemIndex(frame->svgItemsCount()-1);
                             } else {                            
                                 #ifdef TUP_DEBUG
@@ -264,6 +266,8 @@ bool TupCommandExecutor::createItem(TupItemResponse *response)
                         if (response->getMode() == TupProjectResponse::Do) {
                             TupSvgItem *svg = frame->createSvgItem(point, xml);
                             if (svg) {
+                                // Creation/paste is a new instance, not a restoration.
+                                svg->setObjectId(response->getCommandId());
                                 response->setItemIndex(frame->indexOf(svg));
                             } else {
                                 #ifdef TUP_DEBUG
@@ -1349,15 +1353,14 @@ bool TupCommandExecutor::setTween(TupItemResponse *response)
         return false;
 
     const bool native = response->getItemType() == TupLibraryObject::Item;
-    int itemIndex = response->getItemIndex();
+    if (!native && response->getItemType() != TupLibraryObject::Svg)
+        return false;
+    int itemIndex = resolveItemIndex(frame, response);
+    if (itemIndex < 0)
+        return false;
     TupGraphicObject *object = nullptr;
     TupSvgItem *svg = nullptr;
     if (native) {
-        if (!response->getObjectId().trimmed().isEmpty()) {
-            itemIndex = resolveItemIndex(frame, response);
-            if (itemIndex < 0)
-                return false;
-        }
         object = frame->graphicAt(itemIndex);
         if (!object)
             return false;
@@ -1679,7 +1682,10 @@ bool TupCommandExecutor::removeTween(TupItemResponse *response)
             if (object->tweensList().isEmpty())
                 scene->removeTweenObject(layerIndex, object);
         }
-    } else {
+    } else if (itemType == TupLibraryObject::Svg) {
+        itemIndex = resolveItemIndex(frame, response);
+        if (itemIndex < 0)
+            return false;
         TupSvgItem *svg = frame->svgAt(itemIndex);
         if (!svg)
             return false;
@@ -1716,6 +1722,8 @@ bool TupCommandExecutor::removeTween(TupItemResponse *response)
             if (svg->tweensList().isEmpty())
                 scene->removeTweenObject(layerIndex, svg);
         }
+    } else {
+        return false;
     }
 
     emit responsed(response);

@@ -638,6 +638,7 @@ bool TupFileManager::loadProjectDirectory(const QString &projectPath, TupProject
         project->setCurrentBgColor(sceneBgColor);
     }
 
+    project->migrateSvgInstanceIds();
     project->setOpen(true);
     return true;
 }

@@ -1162,7 +1162,9 @@ bool TupNetProjectManagerHandler::commandExecuted(TupProjectResponse *response)
                 && !response->external()) {
             TupItemResponse *item = static_cast<TupItemResponse *>(response);
             const QString id = item->getCommandId().trimmed();
-            if (!id.isEmpty() && item->getItemType() == TupLibraryObject::Item
+            if (!id.isEmpty()
+                    && (item->getItemType() == TupLibraryObject::Item
+                        || item->getItemType() == TupLibraryObject::Svg)
                     && !item->getObjectId().trimmed().isEmpty()) {
                 SetTweenRestoreContext context;
                 context.sceneIndex = item->getSceneIndex();
@@ -4063,9 +4065,12 @@ bool TupNetProjectManagerHandler::applyAuthoritativeSetTweenResult(
             || response->getCommandId() != commandId) return false;
     TupItemResponse *item = static_cast<TupItemResponse *>(response);
     TupFrame *frame = resolveNativeItemFrame(project, item);
-    if (item->getItemType() != TupLibraryObject::Item
-            || item->getObjectId().trimmed().isEmpty()
-            || !frame || !frame->graphicById(item->getObjectId().trimmed())) return false;
+    const QString objectId = item->getObjectId().trimmed();
+    if (!frame || objectId.isEmpty()) return false;
+    if (item->getItemType() == TupLibraryObject::Svg) {
+        if (!frame->svgById(objectId)) return false;
+    } else if (item->getItemType() != TupLibraryObject::Item
+               || !frame->graphicById(objectId)) return false;
     TupProjectRequest request = TupRequestBuilder::fromResponse(response, true);
     request.setExternal(true);
     emitRequest(&request, false);

@@ -425,7 +425,8 @@ bool TupProjectCommand::isItemSetTween() const
             || response->originalAction() != TupProjectRequest::SetTween)
         return false;
     const TupItemResponse *item = static_cast<const TupItemResponse *>(response);
-    return item->getItemType() == TupLibraryObject::Item
+    return (item->getItemType() == TupLibraryObject::Item
+            || item->getItemType() == TupLibraryObject::Svg)
         && !item->getObjectId().trimmed().isEmpty();
 }
 

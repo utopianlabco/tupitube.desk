@@ -54,6 +54,7 @@
 #include <QGraphicsView>
 #include <QCursor>
 #include <QSvgRenderer>
+#include <QUuid>
 #include <algorithm>
 
 TupFrame::TupFrame()
@@ -342,6 +343,7 @@ void TupFrame::fromXml(const QString &xml)
                                   if (e2.tagName() == "properties") {
                                       svg = new TupSvgItem(path, this);
                                       svg->setSymbolName(symbol);
+                                      svg->setObjectId(e.attribute(QStringLiteral("object_id")));
                                       TupSerializer::loadProperties(svg, e2);
 
                                       addSvgItem(symbol, svg);
@@ -1819,6 +1821,46 @@ int TupFrame::graphicIndexById(const QString &objectId) const
     return -1;
 }
 
+int TupFrame::svgIndexById(const QString &objectId) const
+{
+    const QString id = objectId.trimmed();
+    if (id.isEmpty())
+        return -1;
+    int found = -1;
+    for (int i = 0; i < svg.size(); ++i) {
+        if (svg.at(i) && svg.at(i)->objectId() == id) {
+            if (found != -1)
+                return -1; // Reject ambiguous identities.
+            found = i;
+        }
+    }
+    return found;
+}
+
+TupSvgItem *TupFrame::svgById(const QString &objectId) const
+{
+    const int i = svgIndexById(objectId);
+    return i < 0 ? nullptr : svg.at(i);
+}
+
+void TupFrame::assignCopiedSvgIds(const QString &commandId, const QString &copyKey)
+{
+    // A shared command ID and destination key yield identical IDs on replay.
+    const QUuid ns(commandId);
+    for (int i = 0; i < svg.size(); ++i) {
+        if (!svg.at(i))
+            continue;
+        if (ns.isNull()) {
+            // Legacy commands without a shared ID remain legacy-addressed.
+            svg.at(i)->setObjectId(QString());
+            continue;
+        }
+        const QByteArray key = (QStringLiteral("svg-copy:") + copyKey
+                                + QStringLiteral(":") + QString::number(i)).toUtf8();
+        svg.at(i)->setObjectId(QUuid::createUuidV5(ns, key).toString(QUuid::WithoutBraces));
+    }
+}
+
 TupSvgItem *TupFrame::svgAt(int position) const
 {
     if ((position < 0) || (position >= svg.count())) {
@@ -2000,6 +2042,7 @@ void TupFrame::reloadSVGItem(const QString &id, TupLibraryObject *object)
 
                     TupSvgItem *item = new TupSvgItem(path, this);
                     item->setSymbolName(object->getSymbolName());
+                    item->setObjectId(oldItem->objectId());
                     item->setTransform(oldItem->transform());
                     item->setPos(oldItem->pos());
                     item->setEnabled(true);

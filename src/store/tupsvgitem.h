@@ -55,6 +55,8 @@ class TUPITUBE_EXPORT TupSvgItem : public QGraphicsSvgItem, public TupAbstractSe
 
         void setSymbolName(const QString &symbolName);
         QString symbolName() const;
+        QString objectId() const;
+        void setObjectId(const QString &objectId);
         QString itemPath() const;
         TupFrame *frame() const;
         int frameIndex();
@@ -89,6 +91,7 @@ class TUPITUBE_EXPORT TupSvgItem : public QGraphicsSvgItem, public TupAbstractSe
 
     private:
         QString name;
+        QString persistentObjectId;
         QString path;
         QString data;
         TupFrame *tupFrame;

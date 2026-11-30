@@ -252,7 +252,7 @@ bool TupScene::removeLayer(int index)
     return false;
 }
 
-bool TupScene::duplicateLayer(int index)
+bool TupScene::duplicateLayer(int index, const QString &commandId)
 {
     #ifdef TUP_DEBUG
         qDebug() << "[TupScene::duplicateLayer()] - index -> " << index;
@@ -281,12 +281,36 @@ bool TupScene::duplicateLayer(int index)
         layerCount++;
         TupLayer *newLayer = new TupLayer(this, layerCount - 1);
         newLayer->fromXml(doc.toString());
+        for (int f = 0; f < newLayer->framesCount(); ++f) {
+            TupFrame *frame = newLayer->frameAt(f);
+            if (frame)
+                frame->assignCopiedSvgIds(commandId, QStringLiteral("layer:%1").arg(f));
+        }
         layers.insert(index + 1, newLayer);
 
         return true;
     }
 
     return false;
+}
+
+void TupScene::assignCopiedSvgIds(const QString &commandId)
+{
+    for (int l = 0; l < layersCount(); ++l) {
+        TupLayer *layer = layerAt(l);
+        if (!layer)
+            continue;
+        for (int f = 0; f < layer->framesCount(); ++f) {
+            TupFrame *frame = layer->frameAt(f);
+            if (frame)
+                frame->assignCopiedSvgIds(commandId, QStringLiteral("scene:%1:%2").arg(l).arg(f));
+        }
+    }
+    if (background) {
+        background->vectorStaticFrame()->assignCopiedSvgIds(commandId, QStringLiteral("scene:bg:static"));
+        background->vectorDynamicFrame()->assignCopiedSvgIds(commandId, QStringLiteral("scene:bg:dynamic"));
+        background->vectorForegroundFrame()->assignCopiedSvgIds(commandId, QStringLiteral("scene:bg:foreground"));
+    }
 }
 
 // Return the layer at the index requested

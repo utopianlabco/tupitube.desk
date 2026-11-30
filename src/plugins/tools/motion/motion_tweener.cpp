@@ -419,7 +419,22 @@ void MotionTweener::updateTweenPath()
         return;
     }
 
-    TupScene *sceneData = scene->currentScene();
+    TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+    TupItemTweener *authoritativeTween = sceneData ? sceneData->tweenById(tweenId) : nullptr;
+    if (!authoritativeTween || authoritativeTween->getType() != TupItemTweener::Motion) {
+        #ifdef TUP_DEBUG
+            qWarning() << "[Motion Tweener::updateTweenPath()] - Authoritative motion tween couldn't be resolved";
+        #endif
+        return;
+    }
+
+    // Keep local edit context aligned with model data before resolving source
+    // members. Undo/Redo and path updates can swap tween instances in place.
+    currentTween = authoritativeTween;
+    initScene = authoritativeTween->getInitScene();
+    initLayer = authoritativeTween->getInitLayer();
+    initFrame = authoritativeTween->getInitFrame();
+
     TupLayer *layer = sceneData ? sceneData->layerAt(initLayer) : nullptr;
     TupFrame *frame = layer ? layer->frameAt(initFrame) : nullptr;
     if (!frame) {
@@ -882,6 +897,16 @@ void MotionTweener::applyTween()
             QApplication::restoreOverrideCursor();
             return;
         }
+
+        TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+        TupItemTweener *authoritativeTween = sceneData ? sceneData->tweenById(tweenId) : nullptr;
+        if (!authoritativeTween || authoritativeTween->getType() != TupItemTweener::Motion) {
+            QApplication::restoreOverrideCursor();
+            TOsd::self()->display(TOsd::Error,
+                                  tr("Motion tween is no longer available for editing."));
+            return;
+        }
+        currentTween = authoritativeTween;
     } else {
         tweenId = TupItemTweener::createTweenId();
     }
@@ -1537,11 +1562,14 @@ void MotionTweener::removeTween(const QString &tweenId)
 
 void MotionTweener::setCurrentTween(const QString &tweenId)
 {
-    TupScene *sceneData = scene->currentScene();
-    currentTween = sceneData->tweenById(tweenId);
-    if (currentTween && currentTween->getType() == TupItemTweener::Motion)
+    TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+    currentTween = sceneData ? sceneData->tweenById(tweenId) : nullptr;
+    if (currentTween && currentTween->getType() == TupItemTweener::Motion) {
+        initScene = currentTween->getInitScene();
+        initLayer = currentTween->getInitLayer();
+        initFrame = currentTween->getInitFrame();
         configPanel->setCurrentTween(currentTween);
-    else {
+    } else {
         currentTween = nullptr;
         configPanel->setCurrentTween(nullptr);
     }

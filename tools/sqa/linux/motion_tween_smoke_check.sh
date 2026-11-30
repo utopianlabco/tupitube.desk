@@ -214,7 +214,7 @@ if [[ -n "${NATIVE_CMD:-}" ]]; then
     echo "WARN: No createFrame sequence detected after native apply command ${NATIVE_CMD}. This can be valid if frames were already sufficient." >&2
   fi
 elif [[ "${REQUIRE_NATIVE_APPLY}" == "0" ]]; then
-  echo "WARN: No native motion apply found. Skipping native validation in this run." >&2
+  echo "INFO: Native motion apply validation disabled by configuration; skipping native check." >&2
 fi
 
 if [[ -n "${SVG_CMD:-}" ]]; then
@@ -228,7 +228,7 @@ if [[ -n "${SVG_CMD:-}" ]]; then
   client_has_event_for_cmd "${SVG_CMD}" "item.tween-updated" "${CLIENT_B_LOG}" \
     || fail "Client B missing authoritative SVG tween event for command ${SVG_CMD}"
 elif [[ "${REQUIRE_SVG_UPDATE}" == "0" ]]; then
-  echo "WARN: No SVG tween update found. Skipping SVG validation in this run." >&2
+  echo "INFO: SVG tween update validation disabled by configuration; skipping SVG check." >&2
 fi
 
 # Sanity checks for failures tied to selected commands.

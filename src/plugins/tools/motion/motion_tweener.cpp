@@ -1220,17 +1220,24 @@ void MotionTweener::applyTween()
             }
         }
 
-        int total = initFrame + configPanel->totalSteps();
-        int framesNumber = framesCount();
-        int layersCount = sceneData->layersCount();
         TupProjectRequest request;
 
-        if (total >= framesNumber) {
-            for (int i = framesNumber; i < total; i++) {
-                for (int j = 0; j < layersCount; j++) {
-                    request = TupRequestBuilder::createFrameRequest(
-                                initScene, j, i, TupProjectRequest::Add, tr("Frame"));
-                    emit requested(&request);
+        // Native Motion Apply already extends required timeline frames inside
+        // one authoritative command and captures layer_counts in its snapshot
+        // state. Emitting separate Frame/Add commands here would split Undo
+        // history and let frame removal diverge from path restoration.
+        if (containsSvgMembers) {
+            int total = initFrame + configPanel->totalSteps();
+            int framesNumber = framesCount();
+            int layersCount = sceneData->layersCount();
+
+            if (total >= framesNumber) {
+                for (int i = framesNumber; i < total; i++) {
+                    for (int j = 0; j < layersCount; j++) {
+                        request = TupRequestBuilder::createFrameRequest(
+                                    initScene, j, i, TupProjectRequest::Add, tr("Frame"));
+                        emit requested(&request);
+                    }
                 }
             }
         }

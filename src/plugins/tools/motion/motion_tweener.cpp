@@ -106,6 +106,7 @@ MotionTweener::MotionTweener() : TupToolPlugin()
     guideLine = nullptr;
     nodesGroup = nullptr;
     currentTween = nullptr;
+    currentTweenId.clear();
     localTweenOperation = false;
 
     initFrame = 0;
@@ -170,6 +171,8 @@ void MotionTweener::init(TupGraphicsScene *gScene)
         configPanel->loadTweenList(tweenList);
         setCurrentTween(tweenList.at(0).second);
     } else {
+        currentTween = nullptr;
+        currentTweenId.clear();
         configPanel->activeButtonsPanel(false);
     }
 
@@ -404,14 +407,16 @@ void MotionTweener::updateTweenPath()
         qDebug() << "[Motion Tweener::updateTweenPath()]";
     #endif
 
-    if (!currentTween) {
+    const QString preferredTweenId = currentTween ? currentTween->tweenId().trimmed() : currentTweenId;
+    TupItemTweener *authoritativeTween = resolveMotionTween(preferredTweenId);
+    if (!authoritativeTween) {
         #ifdef TUP_DEBUG
-            qWarning() << "[Motion Tweener::updateTweenPath()] - Current tween is NULL";
+            qWarning() << "[Motion Tweener::updateTweenPath()] - Current tween is unavailable";
         #endif
         return;
     }
 
-    const QString tweenId = currentTween->tweenId().trimmed();
+    const QString tweenId = authoritativeTween->tweenId().trimmed();
     if (tweenId.isEmpty()) {
         #ifdef TUP_DEBUG
             qWarning() << "[Motion Tweener::updateTweenPath()] - Current tween has no tween_id";
@@ -420,22 +425,10 @@ void MotionTweener::updateTweenPath()
     }
 
     TupScene *sceneData = scene ? scene->currentScene() : nullptr;
-    TupItemTweener *authoritativeTween = sceneData ? sceneData->tweenById(tweenId) : nullptr;
-    if (!authoritativeTween || authoritativeTween->getType() != TupItemTweener::Motion) {
-        #ifdef TUP_DEBUG
-            qWarning() << "[Motion Tweener::updateTweenPath()] - Authoritative motion tween couldn't be resolved";
-        #endif
-        return;
-    }
 
-    // Keep local edit context aligned with model data before resolving source
-    // members. Undo/Redo and path updates can swap tween instances in place.
-    currentTween = authoritativeTween;
-    initScene = authoritativeTween->getInitScene();
-    initLayer = authoritativeTween->getInitLayer();
-    initFrame = authoritativeTween->getInitFrame();
-
-    TupLayer *layer = sceneData ? sceneData->layerAt(initLayer) : nullptr;
+    TupLayer *layer = nullptr;
+    if (sceneData && initLayer >= 0 && initLayer < sceneData->layersCount())
+        layer = sceneData->layerAt(initLayer);
     TupFrame *frame = layer ? layer->frameAt(initFrame) : nullptr;
     if (!frame) {
         #ifdef TUP_DEBUG
@@ -724,13 +717,17 @@ void MotionTweener::setSelection()
     #endif
 
     if (mode == TupToolPlugin::Edit) {
+        TupItemTweener *editableTween = resolveMotionTween();
+        if (!editableTween)
+            return;
+
         if (initFrame != scene->currentFrameIndex()) {
             QString selection = QString::number(initLayer) + "," + QString::number(initLayer) + ","
                                 + QString::number(initFrame) + "," + QString::number(initFrame);
 
-            TupProjectRequest request = TupRequestBuilder::createFrameRequest(currentTween->getInitScene(),
-                                                                              currentTween->getInitLayer(),
-                                                                              currentTween->getInitFrame(),
+            TupProjectRequest request = TupRequestBuilder::createFrameRequest(editableTween->getInitScene(),
+                                                                              editableTween->getInitLayer(),
+                                                                              editableTween->getInitFrame(),
                                                                               TupProjectRequest::Select, selection);
             emit requested(&request);
         }
@@ -880,9 +877,27 @@ void MotionTweener::applyTween()
         return;
     }
 
+    TupScene *sceneData = scene ? scene->currentScene() : nullptr;
     TupItemTweener *identityTween = nullptr;
-    if (mode == TupToolPlugin::Edit && currentTween)
-        identityTween = currentTween;
+    if (mode == TupToolPlugin::Edit && sceneData) {
+        const QString selectedTweenId = configPanel->getTweenIdFromList().trimmed();
+        identityTween = resolveMotionTween(selectedTweenId);
+
+        // Fallback for cases where the list selection lags behind the model.
+        if (!identityTween) {
+            identityTween = sceneData->tween(name, TupItemTweener::Motion);
+            if (identityTween) {
+                currentTween = identityTween;
+                currentTweenId = identityTween->tweenId().trimmed();
+                initScene = identityTween->getInitScene();
+                initLayer = identityTween->getInitLayer();
+                initFrame = identityTween->getInitFrame();
+            }
+        }
+
+        if (identityTween && identityTween->getType() != TupItemTweener::Motion)
+            identityTween = nullptr;
+    }
 
     const bool tweenAlreadyExists = identityTween != nullptr;
     const QString sourceTweenName = tweenAlreadyExists ? identityTween->getTweenName() : name;
@@ -898,7 +913,6 @@ void MotionTweener::applyTween()
             return;
         }
 
-        TupScene *sceneData = scene ? scene->currentScene() : nullptr;
         TupItemTweener *authoritativeTween = sceneData ? sceneData->tweenById(tweenId) : nullptr;
         if (!authoritativeTween || authoritativeTween->getType() != TupItemTweener::Motion) {
             QApplication::restoreOverrideCursor();
@@ -1386,6 +1400,7 @@ void MotionTweener::refreshTweenList()
 
     if (tweenList.isEmpty()) {
         currentTween = nullptr;
+        currentTweenId.clear();
         return;
     }
 
@@ -1428,6 +1443,7 @@ void MotionTweener::refreshRebasedTween(const QString &tweenId)
 
     objects.clear();
     currentTween = tween;
+    currentTweenId = tween->tweenId().trimmed();
 
     // Authoritative refresh must not feed programmatic, one-based UI values
     // back into updateStartFrame(). Keep the domain indexes zero-based while
@@ -1560,17 +1576,57 @@ void MotionTweener::removeTween(const QString &tweenId)
         setCurrentTween(nextTweenId);
 }
 
-void MotionTweener::setCurrentTween(const QString &tweenId)
+TupItemTweener *MotionTweener::resolveMotionTween(const QString &preferredTweenId, bool syncContext)
 {
     TupScene *sceneData = scene ? scene->currentScene() : nullptr;
-    currentTween = sceneData ? sceneData->tweenById(tweenId) : nullptr;
-    if (currentTween && currentTween->getType() == TupItemTweener::Motion) {
-        initScene = currentTween->getInitScene();
-        initLayer = currentTween->getInitLayer();
-        initFrame = currentTween->getInitFrame();
+    if (!sceneData) {
+        currentTween = nullptr;
+        currentTweenId.clear();
+        return nullptr;
+    }
+
+    QString tweenId = preferredTweenId.trimmed();
+    if (tweenId.isEmpty())
+        tweenId = currentTweenId;
+
+    if (tweenId.isEmpty() && configPanel)
+        tweenId = configPanel->getTweenIdFromList().trimmed();
+
+    TupItemTweener *resolved = nullptr;
+    if (!tweenId.isEmpty())
+        resolved = sceneData->tweenById(tweenId);
+
+    if ((!resolved || resolved->getType() != TupItemTweener::Motion) && configPanel) {
+        const QString tweenName = configPanel->currentTweenName().trimmed();
+        if (!tweenName.isEmpty())
+            resolved = sceneData->tween(tweenName, TupItemTweener::Motion);
+    }
+
+    if (!resolved || resolved->getType() != TupItemTweener::Motion) {
+        currentTween = nullptr;
+        if (!preferredTweenId.isEmpty())
+            currentTweenId.clear();
+        return nullptr;
+    }
+
+    currentTween = resolved;
+    currentTweenId = resolved->tweenId().trimmed();
+    if (syncContext) {
+        initScene = resolved->getInitScene();
+        initLayer = resolved->getInitLayer();
+        initFrame = resolved->getInitFrame();
+    }
+
+    return resolved;
+}
+
+void MotionTweener::setCurrentTween(const QString &tweenId)
+{
+    if (resolveMotionTween(tweenId)) {
         configPanel->setCurrentTween(currentTween);
     } else {
         currentTween = nullptr;
+        currentTweenId.clear();
         configPanel->setCurrentTween(nullptr);
     }
 }
@@ -1584,7 +1640,8 @@ void MotionTweener::setEditEnv()
 
 void MotionTweener::loadEditEnvironment(bool requestFrameSelection, bool alignPathToObject)
 {
-    if (!currentTween) {
+    TupItemTweener *editableTween = resolveMotionTween();
+    if (!editableTween) {
         #ifdef TUP_DEBUG
             qWarning() << "[Motion Tweener::setEditEnv()] - Current tween is NULL!";
         #endif
@@ -1592,12 +1649,12 @@ void MotionTweener::loadEditEnvironment(bool requestFrameSelection, bool alignPa
     }
 
     #ifdef TUP_DEBUG
-        qDebug() << "[Motion Tweener::setEditEnv()] - Loading tween ->" << currentTween->getTweenName();
+        qDebug() << "[Motion Tweener::setEditEnv()] - Loading tween ->" << editableTween->getTweenName();
     #endif
 
-    initFrame = currentTween->getInitFrame();
-    initLayer = currentTween->getInitLayer();
-    initScene = currentTween->getInitScene();
+    initFrame = editableTween->getInitFrame();
+    initLayer = editableTween->getInitLayer();
+    initScene = editableTween->getInitScene();
 
     #ifdef TUP_DEBUG
         qDebug() << "[Motion Tweener::setEditEnv()] - initFrame -> " << initFrame;
@@ -1620,14 +1677,14 @@ void MotionTweener::loadEditEnvironment(bool requestFrameSelection, bool alignPa
     mode = TupToolPlugin::Edit;
 
     TupScene *sceneData = scene->currentScene();
-    objects = sceneData->getItemsFromTweenId(currentTween->tweenId());
+    objects = sceneData->getItemsFromTweenId(editableTween->tweenId());
 
     if (!objects.isEmpty()) {
         QGraphicsItem *item = objects.at(0);
         QRectF rect = item->sceneBoundingRect();
         itemObjectReference = rect.center();
 
-        linePath = currentTween->graphicsPath();
+        linePath = editableTween->graphicsPath();
         linePath->setZValue(baseZValue);
 
         QPainterPath::Element e = linePath->path().elementAt(0);
@@ -1670,7 +1727,7 @@ void MotionTweener::loadEditEnvironment(bool requestFrameSelection, bool alignPa
     } else {
         #ifdef TUP_DEBUG
             qDebug() << "[Motion Tweener::setEditEnv()] - Fatal Error: Motion tween wasn't found -> "
-                     << currentTween->getTweenName();
+                     << editableTween->getTweenName();
         #endif
     }
 }
@@ -1766,6 +1823,7 @@ void MotionTweener::frameResponse(const TupFrameResponse *response)
         // Rebuild the editor list and discard references to the old selection.
         clearSelection();
         currentTween = nullptr;
+        currentTweenId.clear();
         configPanel->setCurrentTween(nullptr);
         init(scene);
         return;
@@ -1783,12 +1841,16 @@ void MotionTweener::frameResponse(const TupFrameResponse *response)
         init(scene);
 
         if (initFrame != scene->currentFrameIndex()) {
+            TupItemTweener *editableTween = resolveMotionTween();
+            if (!editableTween)
+                return;
+
             QString selection = QString::number(initLayer) + "," + QString::number(initLayer) + ","
                                 + QString::number(initFrame) + "," + QString::number(initFrame);
 
-            TupProjectRequest request = TupRequestBuilder::createFrameRequest(currentTween->getInitScene(),
-                                                                              currentTween->getInitLayer(),
-                                                                              currentTween->getInitFrame(),
+            TupProjectRequest request = TupRequestBuilder::createFrameRequest(editableTween->getInitScene(),
+                                                                              editableTween->getInitLayer(),
+                                                                              editableTween->getInitFrame(),
                                                                               TupProjectRequest::Select, selection);
             emit requested(&request);
         }
@@ -1834,6 +1896,7 @@ void MotionTweener::itemResponse(const TupItemResponse *response)
             mode = TupToolPlugin::View;
             editMode = TupToolPlugin::None;
             currentTween = nullptr;
+            currentTweenId.clear();
             objects.clear();
         }
         // A remote Apply or authoritative Undo/Redo may replace the tween's
@@ -1899,6 +1962,7 @@ void MotionTweener::itemResponse(const TupItemResponse *response)
                 refreshRebasedTween(affectedTweenId);
             } else {
                 currentTween = nullptr;
+                currentTweenId.clear();
                 init(scene);
             }
         } else {

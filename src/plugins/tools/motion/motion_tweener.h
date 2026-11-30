@@ -131,6 +131,8 @@ class TUPITUBE_PLUGIN MotionTweener : public TupToolPlugin
         void paintTweenPoints();
         void updateTweenPath();
         void setGuideLine(const QColor &pathColor, const QPointF &initPoint);
+        TupItemTweener *resolveMotionTween(const QString &preferredTweenId = QString(),
+                           bool syncContext = true);
 
         QMap<TAction::ActionId, TAction *> posActions;
         MotionConfigurator *configPanel;
@@ -145,6 +147,7 @@ class TUPITUBE_PLUGIN MotionTweener : public TupToolPlugin
         QList<QGraphicsItem *> objects;
 
         TupItemTweener *currentTween;
+        QString currentTweenId;
         TNodeGroup *nodesGroup;
         qreal realFactor;
 

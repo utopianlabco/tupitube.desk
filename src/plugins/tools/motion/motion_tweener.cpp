@@ -1206,10 +1206,14 @@ void MotionTweener::applyTween()
                 TOsd::self()->display(TOsd::Error, tr("Motion Apply requires valid native object IDs."));
                 return;
             }
+                const int total = initFrame + configPanel->totalSteps();
+                const int framesNumber = framesCount();
+                const bool needsFrameExtension = total > framesNumber;
+
             // An edited path was already committed as UpdateTweenPath when the
             // control point was released. If Apply contains the same complete
             // per-member representation, it is not a second domain operation.
-            if (!unchangedExistingTween) {
+                if (!unchangedExistingTween || needsFrameExtension) {
                 document.appendChild(root);
                 TupProjectRequest request = TupRequestBuilder::createItemRequest(
                     initScene, initLayer, initFrame, representativeIndex, QPointF(),

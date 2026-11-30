@@ -211,7 +211,7 @@ if [[ -n "${NATIVE_CMD:-}" ]]; then
     if [[ "${STRICT_FRAME_CREATION}" == "1" ]]; then
       fail "No createFrame sequence detected after native apply command ${NATIVE_CMD}"
     fi
-    echo "WARN: No createFrame sequence detected after native apply command ${NATIVE_CMD}. This can be valid if frames were already sufficient." >&2
+    echo "INFO: No createFrame sequence detected after native apply command ${NATIVE_CMD}. This is valid when ApplyMotionTween handled frame extension atomically, or when frames were already sufficient." >&2
   fi
 elif [[ "${REQUIRE_NATIVE_APPLY}" == "0" ]]; then
   echo "INFO: Native motion apply validation disabled by configuration; skipping native check." >&2

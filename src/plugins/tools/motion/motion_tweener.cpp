@@ -1151,6 +1151,28 @@ void MotionTweener::applyTween()
                 emit requested(&request);
             }
         }
+
+        int total = initFrame + configPanel->totalSteps();
+        int framesNumber = framesCount();
+        int layersCount = sceneData->layersCount();
+        TupProjectRequest request;
+
+        if (total >= framesNumber) {
+            for (int i = framesNumber; i < total; i++) {
+                for (int j = 0; j < layersCount; j++) {
+                    request = TupRequestBuilder::createFrameRequest(
+                                initScene, j, i, TupProjectRequest::Add, tr("Frame"));
+                    emit requested(&request);
+                }
+            }
+        }
+
+        QString selection = QString::number(initLayer) + "," + QString::number(initLayer) + ","
+                            + QString::number(initFrame) + "," + QString::number(initFrame);
+
+        request = TupRequestBuilder::createFrameRequest(initScene, initLayer, initFrame,
+                                                        TupProjectRequest::Select, selection);
+        emit requested(&request);
     }
 
     localTweenOperation = false;

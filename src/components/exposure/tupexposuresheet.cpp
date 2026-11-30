@@ -1593,7 +1593,13 @@ void TupExposureSheet::itemResponse(TupItemResponse *response)
         break;
         case TupProjectRequest::SetTween:
             {
-                // SQA: Implement the code required to update frames state if they contain a tween
+                const int sceneIndex = response->getSceneIndex();
+                const int layerIndex = response->getLayerIndex();
+
+                // SetTween can move tween ownership across frames (e.g. SVG
+                // start-frame edits). Keep Exposure Sheet marks in sync with
+                // the authoritative project model.
+                reconcileLayerFramesFromProject(sceneIndex, layerIndex, response->external());
             }
         break;
         default:

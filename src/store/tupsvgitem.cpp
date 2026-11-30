@@ -85,6 +85,11 @@ TupFrame *TupSvgItem::frame() const
     return tupFrame;
 }
 
+void TupSvgItem::setFrame(TupFrame *frame)
+{
+    tupFrame = frame;
+}
+
 int TupSvgItem::frameIndex()
 {
     return tupFrame->index();
@@ -164,6 +169,34 @@ QDomElement TupSvgItem::toXml(QDomDocument &doc) const
 
 void TupSvgItem::addTween(TupItemTweener *itemTween)
 {
+    if (!itemTween)
+        return;
+
+    const TupItemTweener::Type type = itemTween->getType();
+    int firstSameTypeIndex = -1;
+
+    for (int i = 0; i < tweens.count(); ++i) {
+        TupItemTweener *tween = tweens.at(i);
+        if (!tween || tween->getType() != type)
+            continue;
+
+        if (firstSameTypeIndex < 0) {
+            firstSameTypeIndex = i;
+            continue;
+        }
+
+        delete tweens.takeAt(i);
+        --i;
+    }
+
+    if (firstSameTypeIndex >= 0) {
+        TupItemTweener *current = tweens.at(firstSameTypeIndex);
+        if (current != itemTween)
+            delete current;
+        tweens[firstSameTypeIndex] = itemTween;
+        return;
+    }
+
     tweens << itemTween;
 }
 

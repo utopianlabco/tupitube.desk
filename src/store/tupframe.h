@@ -116,6 +116,10 @@ class TUPITUBE_EXPORT TupFrame : public QObject, public TupAbstractSerializable
                                             QString *label, int *zLevel);
         bool insertGraphicObjectForRelocation(int position, TupGraphicObject *object,
                                               const QString &label, int zLevel);
+        bool takeSvgItemForRelocation(int position, TupSvgItem **item,
+                          QString *label, int *zLevel);
+        bool insertSvgItemForRelocation(int position, TupSvgItem *item,
+                        const QString &label, int zLevel);
 
         bool removeSvg(int position);
         bool removeSvgAt(int position);
@@ -135,6 +139,7 @@ class TUPITUBE_EXPORT TupFrame : public QObject, public TupAbstractSerializable
         TupSvgItem *svgById(const QString &objectId) const;
         int svgIndexById(const QString &objectId) const;
         void assignCopiedSvgIds(const QString &commandId, const QString &copyKey);
+            void copySvgObjectIdsFrom(const TupFrame *sourceFrame);
         TupSvgItem *svgAt(int position) const; 
         QGraphicsItem *item(int position) const;
        

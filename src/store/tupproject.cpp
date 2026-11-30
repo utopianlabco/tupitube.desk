@@ -331,6 +331,8 @@ bool TupProject::restoreScene(int sceneIndex)
 
 bool TupProject::duplicateScene(int sceneIndex, const QString &sceneName, const QString &commandId)
 {
+    Q_UNUSED(commandId)
+
     #ifdef TUP_DEBUG
         qDebug() << "[TupProject::duplicateScene()] - sceneIndex ->" << sceneIndex;
         qDebug() << "[TupProject::duplicateScene()] - sceneName ->" << sceneName;
@@ -346,7 +348,6 @@ bool TupProject::duplicateScene(int sceneIndex, const QString &sceneName, const 
         if (!copy)
             return false;
         copy->fromXml(doc.toString());
-        copy->assignCopiedSvgIds(commandId);
         sceneCounter++;
     } else {
         return false;
@@ -1112,19 +1113,43 @@ void TupProject::emitResponse(TupProjectResponse *response)
 
 void TupProject::migrateSvgInstanceIds()
 {
-    // IDs are scoped to a project. Identical serialized legacy projects on
-    // different peers must produce the same IDs, independent of cache paths.
+    // IDs are resolved within each frame. Tweener targeting compares members
+    // frame-by-frame, so cross-frame identity must be preserved when present.
     const QUuid ns(QStringLiteral("{e471f2b0-59c7-5d9c-8d5f-9f5785d12f92}"));
-    QList<QPair<TupSvgItem *, QString> > instances;
-    const auto collect = [&instances](TupFrame *frame, const QString &key) {
+
+    const auto normalizeFrame = [ns](TupFrame *frame, const QString &key) {
         if (!frame)
             return;
+
+        QSet<QString> seenInFrame;
         for (int i = 0; i < frame->svgItemsCount(); ++i) {
             TupSvgItem *item = frame->svgAt(i);
-            if (item)
-                instances.append(qMakePair(item, key + QStringLiteral(":") + QString::number(i)));
+            if (!item)
+                continue;
+
+            QString id = item->objectId().trimmed();
+            const QUuid parsed(id);
+            const bool invalid = parsed.isNull();
+            const bool duplicateInFrame = !invalid && seenInFrame.contains(id);
+
+            if (invalid || duplicateInFrame) {
+                int attempt = 0;
+                do {
+                    id = QUuid::createUuidV5(
+                        ns,
+                        (QStringLiteral("svg-instance:") + key
+                         + QStringLiteral(":") + QString::number(i)
+                         + QStringLiteral(":") + QString::number(attempt++)).toUtf8())
+                        .toString(QUuid::WithoutBraces);
+                } while (seenInFrame.contains(id));
+
+                item->setObjectId(id);
+            }
+
+            seenInFrame.insert(id);
         }
     };
+
     for (int s = 0; s < scenesCount(); ++s) {
         TupScene *scene = sceneAt(s);
         if (!scene)
@@ -1135,35 +1160,14 @@ void TupProject::migrateSvgInstanceIds()
             if (!layer)
                 continue;
             for (int f = 0; f < layer->framesCount(); ++f)
-                collect(layer->frameAt(f), prefix + QStringLiteral("layer:%1:frame:%2").arg(l).arg(f));
+                normalizeFrame(layer->frameAt(f), prefix + QStringLiteral("layer:%1:frame:%2").arg(l).arg(f));
         }
         TupBackground *bg = scene->sceneBackground();
         if (bg) {
-            collect(bg->vectorStaticFrame(), prefix + QStringLiteral("bg:static"));
-            collect(bg->vectorDynamicFrame(), prefix + QStringLiteral("bg:dynamic"));
-            collect(bg->vectorForegroundFrame(), prefix + QStringLiteral("bg:foreground"));
+            normalizeFrame(bg->vectorStaticFrame(), prefix + QStringLiteral("bg:static"));
+            normalizeFrame(bg->vectorDynamicFrame(), prefix + QStringLiteral("bg:dynamic"));
+            normalizeFrame(bg->vectorForegroundFrame(), prefix + QStringLiteral("bg:foreground"));
         }
-    }
-    // Reserve all existing UUIDs before generating replacements, so a legacy
-    // item cannot claim a valid ID belonging to a later item in the snapshot.
-    QSet<QUuid> reserved;
-    for (const auto &entry : instances) {
-        const QUuid id(entry.first->objectId());
-        if (!id.isNull())
-            reserved.insert(id);
-    }
-    QSet<QUuid> seen;
-    for (const auto &entry : instances) {
-        QUuid id(entry.first->objectId());
-        if (id.isNull() || seen.contains(id)) {
-            int attempt = 0;
-            do {
-                id = QUuid::createUuidV5(ns, (QStringLiteral("legacy-svg:") + entry.second
-                    + QStringLiteral(":") + QString::number(attempt++)).toUtf8());
-            } while (reserved.contains(id) || seen.contains(id));
-            entry.first->setObjectId(id.toString(QUuid::WithoutBraces));
-        }
-        seen.insert(id);
     }
 }
 

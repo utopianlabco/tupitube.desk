@@ -254,6 +254,8 @@ bool TupScene::removeLayer(int index)
 
 bool TupScene::duplicateLayer(int index, const QString &commandId)
 {
+    Q_UNUSED(commandId)
+
     #ifdef TUP_DEBUG
         qDebug() << "[TupScene::duplicateLayer()] - index -> " << index;
     #endif
@@ -281,10 +283,11 @@ bool TupScene::duplicateLayer(int index, const QString &commandId)
         layerCount++;
         TupLayer *newLayer = new TupLayer(this, layerCount - 1);
         newLayer->fromXml(doc.toString());
-        for (int f = 0; f < newLayer->framesCount(); ++f) {
-            TupFrame *frame = newLayer->frameAt(f);
-            if (frame)
-                frame->assignCopiedSvgIds(commandId, QStringLiteral("layer:%1").arg(f));
+        for (int f = 0; f < qMin(sourceLayer->framesCount(), newLayer->framesCount()); ++f) {
+            TupFrame *sourceFrame = sourceLayer->frameAt(f);
+            TupFrame *targetFrame = newLayer->frameAt(f);
+            if (sourceFrame && targetFrame)
+                targetFrame->copySvgObjectIdsFrom(sourceFrame);
         }
         layers.insert(index + 1, newLayer);
 

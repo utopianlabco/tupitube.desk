@@ -59,6 +59,7 @@ class TUPITUBE_EXPORT TupSvgItem : public QGraphicsSvgItem, public TupAbstractSe
         void setObjectId(const QString &objectId);
         QString itemPath() const;
         TupFrame *frame() const;
+        void setFrame(TupFrame *frame);
         int frameIndex();
         bool layerIsVisible();
 

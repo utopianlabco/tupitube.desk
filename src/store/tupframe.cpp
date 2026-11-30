@@ -1495,6 +1495,83 @@ bool TupFrame::insertGraphicObjectForRelocation(int position, TupGraphicObject *
     return true;
 }
 
+bool TupFrame::takeSvgItemForRelocation(int position, TupSvgItem **item,
+                                        QString *label, int *zLevel)
+{
+    if (!item || !label || !zLevel)
+        return false;
+
+    *item = nullptr;
+    label->clear();
+    *zLevel = -1;
+
+    if (position < 0 || position >= svg.size())
+        return false;
+
+    TupSvgItem *currentItem = svg.at(position);
+    if (!currentItem)
+        return false;
+
+    const int currentZLevel = static_cast<int>(currentItem->zValue());
+    const QString currentLabel = svgIndexes.at(position);
+
+    svgIndexes.removeAt(position);
+    svg.removeAt(position);
+
+    for (TupSvgItem *remainingItem : svg) {
+        if (remainingItem && static_cast<int>(remainingItem->zValue()) > currentZLevel)
+            remainingItem->setZValue(remainingItem->zValue() - 1);
+    }
+
+    for (TupGraphicObject *remainingObject : graphics) {
+        if (remainingObject && remainingObject->itemZValue() > currentZLevel)
+            remainingObject->setItemZValue(remainingObject->itemZValue() - 1);
+    }
+
+    refreshZLevelIndex();
+
+    *item = currentItem;
+    *label = currentLabel;
+    *zLevel = currentZLevel;
+
+    return true;
+}
+
+bool TupFrame::insertSvgItemForRelocation(int position, TupSvgItem *item,
+                                          const QString &label, int zLevel)
+{
+    if (!item || zLevel < 0)
+        return false;
+
+    if (svg.contains(item))
+        return false;
+
+    const QString objectId = item->objectId().trimmed();
+    if (objectId.isEmpty() || svgById(objectId))
+        return false;
+
+    const int insertPosition = qBound(0, position, svg.size());
+
+    for (TupSvgItem *currentItem : svg) {
+        if (currentItem && static_cast<int>(currentItem->zValue()) >= zLevel)
+            currentItem->setZValue(currentItem->zValue() + 1);
+    }
+
+    for (TupGraphicObject *currentObject : graphics) {
+        if (currentObject && currentObject->itemZValue() >= zLevel)
+            currentObject->setItemZValue(currentObject->itemZValue() + 1);
+    }
+
+    item->setZValue(zLevel);
+    item->setFrame(this);
+
+    svg.insert(insertPosition, item);
+    svgIndexes.insert(insertPosition, label);
+    refreshZLevelIndex();
+
+    return true;
+}
+
 void TupFrame::refreshZLevelIndex()
 {
     int maxZLevel = -1;
@@ -1858,6 +1935,24 @@ void TupFrame::assignCopiedSvgIds(const QString &commandId, const QString &copyK
         const QByteArray key = (QStringLiteral("svg-copy:") + copyKey
                                 + QStringLiteral(":") + QString::number(i)).toUtf8();
         svg.at(i)->setObjectId(QUuid::createUuidV5(ns, key).toString(QUuid::WithoutBraces));
+    }
+}
+
+void TupFrame::copySvgObjectIdsFrom(const TupFrame *sourceFrame)
+{
+    if (!sourceFrame)
+        return;
+
+    const int total = qMin(svgItemsCount(), sourceFrame->svgItems().count());
+    for (int i = 0; i < total; ++i) {
+        TupSvgItem *sourceItem = sourceFrame->svgAt(i);
+        TupSvgItem *targetItem = svgAt(i);
+        if (!sourceItem || !targetItem)
+            continue;
+
+        const QString sourceId = sourceItem->objectId().trimmed();
+        if (!sourceId.isEmpty())
+            targetItem->setObjectId(sourceId);
     }
 }
 

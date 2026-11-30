@@ -896,6 +896,17 @@ void MotionTweener::applyTween()
         }
     }
 
+    auto safeLayerAt = [](TupScene *sceneData, int layerIndex) -> TupLayer * {
+        if (!sceneData)
+            return nullptr;
+
+        const int totalLayers = sceneData->layersCount();
+        if (layerIndex < 0 || layerIndex >= totalLayers)
+            return nullptr;
+
+        return sceneData->layerAt(layerIndex);
+    };
+
     // New and existing non-rebase Apply are sent as one semantic domain command.
     if (!tweenAlreadyExists) {
         initFrame = scene->currentFrameIndex();
@@ -912,6 +923,25 @@ void MotionTweener::applyTween()
         const int previousInitLayer = currentTween->getInitLayer();
         const int previousInitScene = currentTween->getInitScene();
 
+        TupScene *sceneData = scene->currentScene();
+        TupLayer *previousLayer = safeLayerAt(sceneData, previousInitLayer);
+        if (!sceneData || !previousLayer) {
+            localTweenOperation = false;
+            QApplication::restoreOverrideCursor();
+            TOsd::self()->display(TOsd::Error,
+                                  tr("Motion tween source layer is no longer available."));
+            return;
+        }
+
+        TupFrame *previousFrame = previousLayer->frameAt(previousInitFrame);
+        if (!previousFrame) {
+            localTweenOperation = false;
+            QApplication::restoreOverrideCursor();
+            TOsd::self()->display(TOsd::Error,
+                                  tr("Motion tween source frame is no longer available."));
+            return;
+        }
+
         initFrame = configPanel->startFrame();
         initLayer = previousInitLayer;
         initScene = previousInitScene;
@@ -925,8 +955,7 @@ void MotionTweener::applyTween()
             // T-05: a start-frame change is one semantic RebaseTween. Native
             // members are identified by object_id and the server/domain layer
             // relocates the same TupGraphicObject wrappers atomically.
-            TupScene *sceneData = scene->currentScene();
-            TupLayer *layer = sceneData ? sceneData->layerAt(previousInitLayer) : nullptr;
+            TupLayer *layer = safeLayerAt(sceneData, previousInitLayer);
             TupFrame *sourceFrame = layer ? layer->frameAt(previousInitFrame) : nullptr;
             if (!sceneData || !layer || !sourceFrame) {
                 localTweenOperation = false;
@@ -1038,7 +1067,7 @@ void MotionTweener::applyTween()
 
     if (!semanticRebase) {
         TupScene *sceneData = scene->currentScene();
-        TupLayer *layer = sceneData ? sceneData->layerAt(initLayer) : nullptr;
+        TupLayer *layer = safeLayerAt(sceneData, initLayer);
         TupFrame *frame = layer ? layer->frameAt(initFrame) : nullptr;
         if (!frame || scene->getSpaceContext() != TupProject::FRAMES_MODE) {
             localTweenOperation = false;
@@ -1050,7 +1079,7 @@ void MotionTweener::applyTween()
         if (containsSvgMembers) {
             TupFrame *sourceFrame = frame;
             if (tweenAlreadyExists && currentTween && currentTween->getInitFrame() != initFrame) {
-                TupLayer *sourceLayer = sceneData->layerAt(currentTween->getInitLayer());
+                TupLayer *sourceLayer = safeLayerAt(sceneData, currentTween->getInitLayer());
                 TupFrame *existingFrame = sourceLayer ? sourceLayer->frameAt(currentTween->getInitFrame()) : nullptr;
                 if (existingFrame)
                     sourceFrame = existingFrame;

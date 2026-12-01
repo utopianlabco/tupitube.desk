@@ -127,6 +127,100 @@ TupSvgItem *findSvgItem(TupScene *scene, const QString &objectId,
     return nullptr;
 }
 
+TupSvgItem *findSvgItemWithTween(TupScene *scene, const QString &objectId,
+                                 const QString &tweenId,
+                                 int *layerIndex = nullptr,
+                                 int *frameIndex = nullptr,
+                                 int *position = nullptr)
+{
+    if (!scene || objectId.trimmed().isEmpty())
+        return nullptr;
+
+    TupSvgItem *fallback = nullptr;
+    int fallbackLayer = -1;
+    int fallbackFrame = -1;
+    int fallbackPosition = -1;
+
+    for (int layerPos = 0; layerPos < scene->layersCount(); ++layerPos) {
+        TupLayer *layer = scene->layerAt(layerPos);
+        if (!layer)
+            continue;
+
+        for (int framePos = 0; framePos < layer->framesCount(); ++framePos) {
+            TupFrame *frame = layer->frameAt(framePos);
+            if (!frame)
+                continue;
+
+            for (int pos = 0; pos < frame->svgItemsCount(); ++pos) {
+                TupSvgItem *object = frame->svgAt(pos);
+                if (!object || object->objectId() != objectId)
+                    continue;
+
+                if (!fallback) {
+                    fallback = object;
+                    fallbackLayer = layerPos;
+                    fallbackFrame = framePos;
+                    fallbackPosition = pos;
+                }
+
+                if (!tweenId.trimmed().isEmpty() && object->tweenById(tweenId)) {
+                    if (layerIndex)
+                        *layerIndex = layerPos;
+                    if (frameIndex)
+                        *frameIndex = framePos;
+                    if (position)
+                        *position = pos;
+                    return object;
+                }
+            }
+        }
+    }
+
+    if (fallback) {
+        if (layerIndex)
+            *layerIndex = fallbackLayer;
+        if (frameIndex)
+            *frameIndex = fallbackFrame;
+        if (position)
+            *position = fallbackPosition;
+    }
+
+    return fallback;
+}
+
+bool removeDuplicateSvgItems(TupScene *scene, const QString &objectId,
+                             TupSvgItem *keep, QString *error)
+{
+    if (!scene || objectId.trimmed().isEmpty() || !keep)
+        return true;
+
+    for (int layerPos = 0; layerPos < scene->layersCount(); ++layerPos) {
+        TupLayer *layer = scene->layerAt(layerPos);
+        if (!layer)
+            continue;
+
+        for (int framePos = 0; framePos < layer->framesCount(); ++framePos) {
+            TupFrame *frame = layer->frameAt(framePos);
+            if (!frame)
+                continue;
+
+            for (int pos = frame->svgItemsCount() - 1; pos >= 0; --pos) {
+                TupSvgItem *current = frame->svgAt(pos);
+                if (!current || current == keep || current->objectId() != objectId)
+                    continue;
+
+                if (!frame->removeSvgAt(pos)) {
+                    if (error)
+                        *error = QStringLiteral("Failed removing duplicate SVG wrapper");
+                    return false;
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
 bool replaceTween(TupSvgItem *object, const QString &xml,
                   const QString &expectedTweenId, int zLevel,
                   QString *error)
@@ -1043,8 +1137,8 @@ TupTweenService::Result TupTweenService::rebaseMotionTween(TupScene *scene,
         TupGraphicObject *object = nullptr;
         TupSvgItem *svg = nullptr;
         if (member.isSvg) {
-            svg = findSvgItem(scene, member.objectId,
-                              &currentLayerIndex, nullptr, &currentPosition);
+            svg = findSvgItemWithTween(scene, member.objectId, tweenId,
+                                       &currentLayerIndex, nullptr, &currentPosition);
         } else {
             object = findGraphicObject(scene, member.objectId,
                                        &currentLayerIndex, nullptr,
@@ -1108,12 +1202,18 @@ TupTweenService::Result TupTweenService::rebaseMotionTween(TupScene *scene,
         TupGraphicObject *object = nullptr;
         TupSvgItem *svg = nullptr;
         if (member.isSvg)
-            svg = findSvgItem(scene, member.objectId);
+            svg = findSvgItemWithTween(scene, member.objectId, tweenId);
         else
             object = findGraphicObject(scene, member.objectId);
 
         if (!object && !svg) {
             result.error = QStringLiteral("RebaseTween member disappeared before relocation");
+            applied = false;
+            break;
+        }
+
+        if (member.isSvg
+                && !removeDuplicateSvgItems(scene, member.objectId, svg, &result.error)) {
             applied = false;
             break;
         }
@@ -1269,9 +1369,14 @@ bool TupTweenService::restoreMotionTweenSnapshot(TupScene *scene,
         TupGraphicObject *object = nullptr;
         TupSvgItem *svg = nullptr;
         if (member.isSvg)
-            svg = findSvgItem(scene, member.objectId);
+            svg = findSvgItemWithTween(scene, member.objectId, tweenId);
         else
             object = findGraphicObject(scene, member.objectId);
+
+        if (member.isSvg
+                && !removeDuplicateSvgItems(scene, member.objectId, svg, error)) {
+            return false;
+        }
 
         if (member.isSvg) {
             if (!relocateSvgItem(svg, targetFrame, member.position, error))

@@ -516,46 +516,80 @@ void RotationTweener::applyTween()
         initLayer = scene->currentLayerIndex();
         initScene = scene->currentSceneIndex();
 
+        QDomDocument applyDocument;
+        QDomElement root = applyDocument.createElement(QStringLiteral("tween_apply"));
+        root.setAttribute(QStringLiteral("tween_id"), tweenId);
+        root.setAttribute(QStringLiteral("target_layer"), initLayer);
+        root.setAttribute(QStringLiteral("target_frame"), initFrame);
+
+        QString representativeObjectId;
+        int representativeObjectIndex = -1;
+        TupLibraryObject::ObjectType representativeType = TupLibraryObject::Item;
+
         foreach (QGraphicsItem *item, objects) {
             TupLibraryObject::ObjectType type = TupLibraryObject::Item;
             int objectIndex = -1;
             QPointF pos = item->mapFromParent(origin);
+            QString objectId;
 
             if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
                 type = TupLibraryObject::Svg;
                 objectIndex = scene->currentFrame()->indexOf(svg);
+                objectId = svg->objectId().trimmed();
             } else {
-                 objectIndex = scene->currentFrame()->indexOf(item);
-                 if (qgraphicsitem_cast<QGraphicsItemGroup *>(item)) {
-                     pos = origin;
-                 } else {
-                     if (qgraphicsitem_cast<TupPathItem *>(item))
-                         pos = origin;
-                 }
+                objectIndex = scene->currentFrame()->indexOf(item);
+                if (qgraphicsitem_cast<QGraphicsItemGroup *>(item)
+                        || qgraphicsitem_cast<TupPathItem *>(item)) {
+                    pos = origin;
+                }
+
+                TupGraphicObject *graphicObject =
+                        scene->currentFrame()->graphicAt(objectIndex);
+                objectId = graphicObject ? graphicObject->objectId().trimmed() : QString();
             }
 
             #ifdef TUP_DEBUG
                 qDebug() << "[Rotation Tweener::applyTween()] - pivot pos -> " << pos;
             #endif
 
-            QString objectId;
-            if (type == TupLibraryObject::Item) {
-                TupGraphicObject *graphicObject = scene->currentFrame()->graphicAt(objectIndex);
-                if (graphicObject)
-                    objectId = graphicObject->objectId();
-            } else if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
-                objectId = svg->objectId();
-                if (objectId.trimmed().isEmpty() || objectIndex < 0)
-                    continue;
+            if (objectIndex < 0 || objectId.isEmpty()) {
+                TOsd::self()->display(TOsd::Error, tr("Rotation tween members require object identities."));
+                QApplication::restoreOverrideCursor();
+                return;
             }
 
-            TupProjectRequest request = TupRequestBuilder::createItemRequest(
-                                        initScene, initLayer, initFrame,
-                                        objectIndex, QPointF(), scene->getSpaceContext(), type,
-                                        TupProjectRequest::SetTween,
-                                        configPanel->tweenToXml(initScene, initLayer, initFrame, tweenId, pos), QByteArray(), QString(), QString(), objectId);
-            emit requested(&request);
+            if (representativeObjectId.isEmpty()) {
+                representativeObjectId = objectId;
+                representativeObjectIndex = objectIndex;
+                representativeType = type;
+            }
+
+            const QString targetTweenXml = configPanel->tweenToXml(
+                        initScene, initLayer, initFrame, tweenId, pos);
+            QDomElement member = applyDocument.createElement(QStringLiteral("member"));
+            member.setAttribute(QStringLiteral("object_id"), objectId);
+            member.setAttribute(QStringLiteral("object_type"),
+                                type == TupLibraryObject::Svg
+                                ? QStringLiteral("svg")
+                                : QStringLiteral("item"));
+            member.setAttribute(QStringLiteral("tween"),
+                                QString::fromLatin1(targetTweenXml.toUtf8().toBase64()));
+            root.appendChild(member);
         }
+
+        if (representativeObjectId.isEmpty()) {
+            TOsd::self()->display(TOsd::Error, tr("Rotation tween apply payload is empty."));
+            QApplication::restoreOverrideCursor();
+            return;
+        }
+
+        applyDocument.appendChild(root);
+        TupProjectRequest request = TupRequestBuilder::createItemRequest(
+                    initScene, initLayer, initFrame, representativeObjectIndex,
+                    QPointF(), scene->getSpaceContext(), representativeType,
+                    TupProjectRequest::ApplyMotionTween, applyDocument.toString(0),
+                    QByteArray(), QString(), QString(), representativeObjectId);
+        emit requested(&request);
     } else { // Tween already exists
         #ifdef TUP_DEBUG
             qDebug() << "[Rotation Tweener::applyTween()] - Updating existing tween...";
@@ -587,40 +621,42 @@ void RotationTweener::applyTween()
 
             QString representativeObjectId;
             int representativeObjectIndex = -1;
-            bool requiresSetTweenFallback = false;
+            TupLibraryObject::ObjectType representativeType = TupLibraryObject::Item;
 
             foreach (QGraphicsItem *item, objects) {
-                if (qgraphicsitem_cast<TupSvgItem *>(item)) {
-                    requiresSetTweenFallback = true;
-                    break;
+                TupLibraryObject::ObjectType type = TupLibraryObject::Item;
+                int sourceIndex = sourceFrame->indexOf(item);
+                QPointF pos = item->mapFromParent(origin);
+                QString objectId;
+
+                if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
+                    type = TupLibraryObject::Svg;
+                    sourceIndex = sourceFrame->indexOf(svg);
+                    objectId = svg->objectId().trimmed();
+                } else {
+                    if (qgraphicsitem_cast<QGraphicsItemGroup *>(item)
+                            || qgraphicsitem_cast<TupPathItem *>(item)) {
+                        pos = origin;
+                    }
+                    TupGraphicObject *graphicObject =
+                            sourceIndex >= 0 ? sourceFrame->graphicAt(sourceIndex) : nullptr;
+                    objectId = graphicObject ? graphicObject->objectId().trimmed() : QString();
                 }
 
-                const int sourceIndex = sourceFrame->indexOf(item);
-                TupGraphicObject *graphicObject = sourceIndex >= 0 ? sourceFrame->graphicAt(sourceIndex) : nullptr;
-                if (!graphicObject) {
-                    TOsd::self()->display(TOsd::Error, tr("Rotation tween member could not be resolved."));
-                    QApplication::restoreOverrideCursor();
-                    return;
-                }
-
-                const QString objectId = graphicObject->objectId().trimmed();
-                if (objectId.isEmpty()) {
+                if (sourceIndex < 0 || objectId.isEmpty()) {
                     TOsd::self()->display(TOsd::Error, tr("Rotation tween member is missing object identity."));
                     QApplication::restoreOverrideCursor();
                     return;
                 }
 
-                QPointF pos = item->mapFromParent(origin);
-                if (qgraphicsitem_cast<QGraphicsItemGroup *>(item)
-                        || qgraphicsitem_cast<TupPathItem *>(item)) {
-                    pos = origin;
-                }
-
                 const QString targetTweenXml = configPanel->tweenToXml(
                             initScene, initLayer, initFrame, tweenId, pos);
-
                 QDomElement member = rebaseDocument.createElement(QStringLiteral("member"));
                 member.setAttribute(QStringLiteral("object_id"), objectId);
+                member.setAttribute(QStringLiteral("object_type"),
+                                    type == TupLibraryObject::Svg
+                                    ? QStringLiteral("svg")
+                                    : QStringLiteral("item"));
                 member.setAttribute(QStringLiteral("tween"),
                                     QString::fromLatin1(targetTweenXml.toUtf8().toBase64()));
                 root.appendChild(member);
@@ -628,63 +664,24 @@ void RotationTweener::applyTween()
                 if (representativeObjectId.isEmpty()) {
                     representativeObjectId = objectId;
                     representativeObjectIndex = sourceIndex;
+                    representativeType = type;
                 }
             }
 
-            if (requiresSetTweenFallback) {
-                semanticRebase = false;
-                foreach (QGraphicsItem *item, objects) {
-                    TupLibraryObject::ObjectType type = TupLibraryObject::Item;
-                    int objectIndex = sourceFrame->indexOf(item);
-                    QPointF pos = item->mapFromParent(origin);
-
-                    if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
-                        type = TupLibraryObject::Svg;
-                        objectIndex = sourceFrame->indexOf(svg);
-                    } else if (qgraphicsitem_cast<QGraphicsItemGroup *>(item)
-                               || qgraphicsitem_cast<TupPathItem *>(item)) {
-                        pos = origin;
-                    }
-
-                    QString objectId;
-                    if (type == TupLibraryObject::Item) {
-                        TupGraphicObject *graphicObject = sourceFrame->graphicAt(objectIndex);
-                        if (graphicObject)
-                            objectId = graphicObject->objectId();
-                    } else if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
-                        objectId = svg->objectId();
-                    }
-
-                    if (objectId.trimmed().isEmpty() || objectIndex < 0)
-                        continue;
-
-                    TupProjectRequest request = TupRequestBuilder::createItemRequest(
-                                initScene, initLayer, initFrame,
-                                objectIndex, QPointF(), scene->getSpaceContext(),
-                                type, TupProjectRequest::SetTween,
-                                configPanel->tweenToXml(initScene, initLayer, initFrame, tweenId, pos),
-                                QByteArray(), QString(), QString(), objectId);
-                    emit requested(&request);
-                }
-            }
-
-            if (!requiresSetTweenFallback
-                    && root.firstChildElement(QStringLiteral("member")).isNull()) {
-                TOsd::self()->display(TOsd::Error, tr("Rotation tween has no native members to rebase."));
+            if (root.firstChildElement(QStringLiteral("member")).isNull()) {
+                TOsd::self()->display(TOsd::Error, tr("Rotation tween has no members to rebase."));
                 QApplication::restoreOverrideCursor();
                 return;
             }
 
-            if (!requiresSetTweenFallback) {
-                rebaseDocument.appendChild(root);
-                TupProjectRequest request = TupRequestBuilder::createItemRequest(
-                            initScene, previousInitLayer, previousInitFrame,
-                            representativeObjectIndex, QPointF(), scene->getSpaceContext(),
-                            TupLibraryObject::Item, TupProjectRequest::RebaseTween,
-                            rebaseDocument.toString(), QByteArray(), QString(), QString(),
-                            representativeObjectId);
-                emit requested(&request);
-            }
+            rebaseDocument.appendChild(root);
+            TupProjectRequest request = TupRequestBuilder::createItemRequest(
+                        initScene, previousInitLayer, previousInitFrame,
+                        representativeObjectIndex, QPointF(), scene->getSpaceContext(),
+                        representativeType, TupProjectRequest::RebaseTween,
+                        rebaseDocument.toString(0), QByteArray(), QString(), QString(),
+                        representativeObjectId);
+            emit requested(&request);
         } else {
             TupScene *sceneData = scene->currentScene();
             TupLayer *layer = sceneData->layerAt(initLayer);
@@ -694,55 +691,78 @@ void RotationTweener::applyTween()
                 return;
             }
 
+            QDomDocument applyDocument;
+            QDomElement root = applyDocument.createElement(QStringLiteral("tween_apply"));
+            root.setAttribute(QStringLiteral("tween_id"), tweenId);
+            root.setAttribute(QStringLiteral("target_layer"), initLayer);
+            root.setAttribute(QStringLiteral("target_frame"), initFrame);
+
+            QString representativeObjectId;
+            int representativeObjectIndex = -1;
+            TupLibraryObject::ObjectType representativeType = TupLibraryObject::Item;
+
             foreach (QGraphicsItem *item, objects) {
                 TupLibraryObject::ObjectType type = TupLibraryObject::Item;
                 int objectIndex = frame->indexOf(item);
                 QPointF pos = item->mapFromParent(origin);
+                QString objectId;
 
                 if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
                     type = TupLibraryObject::Svg;
                     objectIndex = frame->indexOf(svg);
-                } else if (qgraphicsitem_cast<QGraphicsItemGroup *>(item)
-                           || qgraphicsitem_cast<TupPathItem *>(item)) {
-                    pos = origin;
-                }
-
-                QString objectId;
-                if (type == TupLibraryObject::Item) {
+                    objectId = svg->objectId().trimmed();
+                } else {
+                    if (qgraphicsitem_cast<QGraphicsItemGroup *>(item)
+                            || qgraphicsitem_cast<TupPathItem *>(item)) {
+                        pos = origin;
+                    }
                     TupGraphicObject *graphicObject = frame->graphicAt(objectIndex);
-                    if (graphicObject)
-                        objectId = graphicObject->objectId();
-                } else if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
-                    objectId = svg->objectId();
-                    if (objectId.trimmed().isEmpty() || objectIndex < 0)
-                        continue;
+                    objectId = graphicObject ? graphicObject->objectId().trimmed() : QString();
                 }
 
-                TupProjectRequest request = TupRequestBuilder::createItemRequest(
-                            initScene, initLayer, initFrame,
-                            objectIndex, QPointF(), scene->getSpaceContext(),
-                            type, TupProjectRequest::SetTween,
-                            configPanel->tweenToXml(initScene, initLayer, initFrame, tweenId, pos),
-                            QByteArray(), QString(), QString(), objectId);
-                emit requested(&request);
+                if (objectIndex < 0 || objectId.isEmpty()) {
+                    TOsd::self()->display(TOsd::Error, tr("Rotation tween members require object identities."));
+                    QApplication::restoreOverrideCursor();
+                    return;
+                }
+
+                if (representativeObjectId.isEmpty()) {
+                    representativeObjectId = objectId;
+                    representativeObjectIndex = objectIndex;
+                    representativeType = type;
+                }
+
+                const QString targetTweenXml = configPanel->tweenToXml(
+                            initScene, initLayer, initFrame, tweenId, pos);
+                QDomElement member = applyDocument.createElement(QStringLiteral("member"));
+                member.setAttribute(QStringLiteral("object_id"), objectId);
+                member.setAttribute(QStringLiteral("object_type"),
+                                    type == TupLibraryObject::Svg
+                                    ? QStringLiteral("svg")
+                                    : QStringLiteral("item"));
+                member.setAttribute(QStringLiteral("tween"),
+                                    QString::fromLatin1(targetTweenXml.toUtf8().toBase64()));
+                root.appendChild(member);
             }
+
+            if (representativeObjectId.isEmpty()) {
+                TOsd::self()->display(TOsd::Error, tr("Rotation tween apply payload is empty."));
+                QApplication::restoreOverrideCursor();
+                return;
+            }
+
+            applyDocument.appendChild(root);
+            TupProjectRequest request = TupRequestBuilder::createItemRequest(
+                        initScene, initLayer, initFrame, representativeObjectIndex,
+                        QPointF(), scene->getSpaceContext(), representativeType,
+                        TupProjectRequest::ApplyMotionTween, applyDocument.toString(0),
+                        QByteArray(), QString(), QString(), representativeObjectId);
+            emit requested(&request);
         }
     }
 
     if (!semanticRebase) {
-        int total = initFrame + configPanel->totalSteps();
-        int framesNumber = framesCount();
-        int layersCount = scene->currentScene()->layersCount();
         TupProjectRequest request;
-
-        if (total >= framesNumber) {
-            for (int i = framesNumber; i < total; i++) {
-                 for (int j = initLayer; j < layersCount; j++) {
-                      request = TupRequestBuilder::createFrameRequest(initScene, j, i, TupProjectRequest::Add, tr("Frame"));
-                      emit requested(&request);
-                 }
-            }
-        }
 
         QString selection = QString::number(initLayer) + "," + QString::number(initLayer) + ","
                             + QString::number(initFrame) + "," + QString::number(initFrame);
@@ -1083,7 +1103,8 @@ void RotationTweener::itemResponse(const TupItemResponse *event)
         return;
     }
 
-    if (event->getAction() == TupProjectRequest::SetTween
+        if (event->getAction() == TupProjectRequest::SetTween
+            || event->getAction() == TupProjectRequest::ApplyMotionTween
             || event->getAction() == TupProjectRequest::RemoveTween) {
         // Local Set/Remove UI state is already maintained by the initiating
         // configurator path. Remote peers reconcile their visible manager or
@@ -1107,7 +1128,7 @@ void RotationTweener::itemResponse(const TupItemResponse *event)
                 && selectedTweenId == affectedTweenId;
 
         if (editingAffectedTween) {
-            if (event->getAction() == TupProjectRequest::SetTween)
+            if (event->getAction() != TupProjectRequest::RemoveTween)
                 refreshRebasedTween(affectedTweenId);
             else {
                 currentTween = nullptr;

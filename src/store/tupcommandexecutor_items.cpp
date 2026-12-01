@@ -1706,13 +1706,15 @@ bool TupCommandExecutor::rebaseTween(TupItemResponse *response)
         SHOW_VAR(response)
     #endif
 
-    if (!response || response->getItemType() != TupLibraryObject::Item)
+    if (!response
+            || (response->getItemType() != TupLibraryObject::Item
+                && response->getItemType() != TupLibraryObject::Svg))
         return false;
 
     const QString objectId = response->getObjectId().trimmed();
     if (objectId.isEmpty()) {
         #ifdef TUP_DEBUG
-            qWarning() << "[TupCommandExecutor::rebaseTween()] - Native RebaseTween requires object_id";
+            qWarning() << "[TupCommandExecutor::rebaseTween()] - RebaseTween requires object_id";
         #endif
         return false;
     }

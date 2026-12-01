@@ -895,18 +895,14 @@ TupTweenService::Result TupTweenService::applyMotionTween(TupScene *scene,
 
         TupItemTweener targetTween;
         targetTween.fromXml(member.tweenXml);
-        if (targetTween.getType() != TupItemTweener::Motion) {
-            result.error = QStringLiteral("ApplyMotionTween requires Motion members");
-            return result;
-        }
 
         const QList<TupItemTweener *> existingTweens = member.isSvg
             ? svg->tweensList()
             : object->tweensList();
         for (TupItemTweener *other : existingTweens) {
-            if (other && other->getType() == TupItemTweener::Motion
+            if (other && other->getType() == targetTween.getType()
                     && other->tweenId() != tweenId) {
-                result.error = QStringLiteral("ApplyMotionTween Motion type collision");
+                result.error = QStringLiteral("ApplyMotionTween tween type collision");
                 return result;
             }
         }

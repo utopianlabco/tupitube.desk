@@ -391,7 +391,8 @@ bool TupProjectCommand::isItemApplyMotionTween() const
             || response->originalAction() != TupProjectRequest::ApplyMotionTween)
         return false;
     TupItemResponse *item = static_cast<TupItemResponse *>(response);
-    return item->getItemType() == TupLibraryObject::Item
+    return (item->getItemType() == TupLibraryObject::Item
+            || item->getItemType() == TupLibraryObject::Svg)
         && !item->getObjectId().trimmed().isEmpty();
 }
 
@@ -403,7 +404,8 @@ bool TupProjectCommand::isItemRebaseTween() const
     }
 
     TupItemResponse *itemResponse = static_cast<TupItemResponse *>(response);
-    return itemResponse->getItemType() == TupLibraryObject::Item
+    return (itemResponse->getItemType() == TupLibraryObject::Item
+            || itemResponse->getItemType() == TupLibraryObject::Svg)
         && !itemResponse->getObjectId().trimmed().isEmpty();
 }
 

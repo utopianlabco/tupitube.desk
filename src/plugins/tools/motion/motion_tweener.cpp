@@ -56,6 +56,7 @@
 #include "talgorithm.h"
 
 #include <QMessageBox>
+#include <QTimer>
 
 // Compare serialized tween representations without depending on XML attribute order.
 // This allows Apply to avoid creating a second Undo step when UpdateTweenPath
@@ -266,10 +267,11 @@ void MotionTweener::release(const TupInputDeviceInformation *input, TupBrushMana
             #endif
             if (nodesGroup) {
                 // Finalize the local Motion timing/step state before building the
-                // semantic UpdateTweenPath request. The authoritative command
-                // must describe the same path table the origin is displaying.
+                // semantic ApplyMotionTween request. Persisting path edits
+                // immediately as UpdateTweenPath splits undo history (path vs
+                // frame extension) and can leave subpath rows desynced after
+                // a single undo. Keep edits local until Apply commits once.
                 configPanel->updateSteps(linePath);
-                updateTweenPath();
 
                 nodesGroup->createNodes(linePath);
                 nodesGroup->show();
@@ -1894,6 +1896,20 @@ void MotionTweener::itemResponse(const TupItemResponse *response)
         if (localTweenOperation)
             return;
 
+        auto deferAuthoritativeRefresh = [this](const QString &tweenId) {
+            if (tweenId.isEmpty())
+                return;
+            QTimer::singleShot(0, this, [this, tweenId]() {
+                TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+                if (configPanel->mode() == TupToolPlugin::Edit
+                        && sceneData && sceneData->tweenById(tweenId)) {
+                    refreshRebasedTween(tweenId);
+                } else {
+                    refreshTweenList();
+                }
+            });
+        };
+
         const QString selectedId = configPanel->getTweenIdFromList().trimmed();
         const QString editedTweenId = !selectedId.isEmpty() ? selectedId : currentTweenId;
         TupScene *sceneData = scene ? scene->currentScene() : nullptr;
@@ -1929,12 +1945,14 @@ void MotionTweener::itemResponse(const TupItemResponse *response)
             // consistently across local result/event handlers. When the edited
             // tween still exists, always reload its properties from model state.
             refreshRebasedTween(selectedId);
+            deferAuthoritativeRefresh(selectedId);
         } else if (configPanel->mode() == TupToolPlugin::Edit
                    && edited && !editedTweenId.isEmpty()
                    && (affectedTweenId.isEmpty() || editedTweenId == affectedTweenId)) {
             // Fallback when tween manager selection is temporarily unavailable
             // during authoritative Undo/Redo propagation.
             refreshRebasedTween(editedTweenId);
+            deferAuthoritativeRefresh(editedTweenId);
         }
         refreshTweenList();
         return;
@@ -2012,6 +2030,15 @@ void MotionTweener::itemResponse(const TupItemResponse *response)
                 && sceneData->tweenById(editedTweenId)
                 && configPanel->mode() == TupToolPlugin::Edit) {
             refreshRebasedTween(editedTweenId);
+            QTimer::singleShot(0, this, [this, editedTweenId]() {
+                TupScene *deferredScene = scene ? scene->currentScene() : nullptr;
+                if (configPanel->mode() == TupToolPlugin::Edit
+                        && deferredScene && deferredScene->tweenById(editedTweenId)) {
+                    refreshRebasedTween(editedTweenId);
+                } else {
+                    refreshTweenList();
+                }
+            });
         } else {
             refreshTweenList();
         }

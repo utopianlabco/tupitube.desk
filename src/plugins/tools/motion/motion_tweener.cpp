@@ -1013,22 +1013,25 @@ void MotionTweener::applyTween()
             QString representativeObjectId;
             int representativeIndex = -1;
             bool validPayload = true;
-            bool requiresSetTweenFallback = false;
             QString route = pathToCoords();
 
             foreach (QGraphicsItem *item, objects) {
-                if (qgraphicsitem_cast<TupSvgItem *>(item)) {
-                    requiresSetTweenFallback = true;
-                    break;
+                TupLibraryObject::ObjectType type = TupLibraryObject::Item;
+                int objectIndex = sourceFrame->indexOf(item);
+                QString objectId;
+                if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
+                    type = TupLibraryObject::Svg;
+                    objectIndex = sourceFrame->indexOf(svg);
+                    objectId = svg->objectId().trimmed();
+                } else {
+                    TupGraphicObject *graphicObject = sourceFrame->graphicAt(objectIndex);
+                    objectId = graphicObject ? graphicObject->objectId().trimmed() : QString();
                 }
 
-                const int objectIndex = sourceFrame->indexOf(item);
-                TupGraphicObject *graphicObject = sourceFrame->graphicAt(objectIndex);
-                const QString objectId = graphicObject ? graphicObject->objectId().trimmed() : QString();
                 if (objectIndex < 0 || objectId.isEmpty()) {
                     validPayload = false;
                     #ifdef TUP_DEBUG
-                        qWarning() << "[Motion Tweener::applyTween()] - RebaseTween requires object_id for every native member";
+                        qWarning() << "[Motion Tweener::applyTween()] - RebaseTween requires object_id for every member";
                     #endif
                     break;
                 }
@@ -1040,6 +1043,10 @@ void MotionTweener::applyTween()
 
                 QDomElement member = payloadDocument.createElement(QStringLiteral("member"));
                 member.setAttribute(QStringLiteral("object_id"), objectId);
+                member.setAttribute(QStringLiteral("object_type"),
+                                    type == TupLibraryObject::Svg
+                                    ? QStringLiteral("svg")
+                                    : QStringLiteral("item"));
                 const QString targetTweenXml = configPanel->tweenToXml(
                             initScene, initLayer, initFrame, tweenId,
                             item->pos(), route);
@@ -1048,44 +1055,7 @@ void MotionTweener::applyTween()
                 payload.appendChild(member);
             }
 
-            if (requiresSetTweenFallback) {
-                semanticRebase = false;
-                foreach (QGraphicsItem *item, objects) {
-                    TupLibraryObject::ObjectType type = TupLibraryObject::Item;
-                    int objectIndex = sourceFrame->indexOf(item);
-                    QPointF memberPoint = item->pos();
-
-                    if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
-                        type = TupLibraryObject::Svg;
-                        objectIndex = sourceFrame->indexOf(svg);
-                    }
-
-                    QString objectId;
-                    if (type == TupLibraryObject::Item) {
-                        TupGraphicObject *graphicObject = sourceFrame->graphicAt(objectIndex);
-                        if (graphicObject)
-                            objectId = graphicObject->objectId();
-                    } else if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
-                        objectId = svg->objectId();
-                    }
-
-                    if (objectId.trimmed().isEmpty() || objectIndex < 0)
-                        continue;
-
-                    QString routeCopy = route;
-                    TupProjectRequest request = TupRequestBuilder::createItemRequest(
-                                initScene, initLayer, initFrame,
-                                objectIndex, QPointF(), scene->getSpaceContext(),
-                                type, TupProjectRequest::SetTween,
-                                configPanel->tweenToXml(initScene, initLayer, initFrame,
-                                                        tweenId, memberPoint, routeCopy),
-                                QByteArray(), QString(), QString(), objectId);
-                    emit requested(&request);
-                }
-            }
-
-            if (!requiresSetTweenFallback
-                    && (!validPayload || representativeObjectId.isEmpty())) {
+            if (!validPayload || representativeObjectId.isEmpty()) {
                 localTweenOperation = false;
                 QApplication::restoreOverrideCursor();
                 TOsd::self()->display(TOsd::Error,
@@ -1093,16 +1063,14 @@ void MotionTweener::applyTween()
                 return;
             }
 
-            if (!requiresSetTweenFallback) {
-                payloadDocument.appendChild(payload);
-                TupProjectRequest request = TupRequestBuilder::createItemRequest(
-                            initScene, previousInitLayer, previousInitFrame,
-                            representativeIndex, QPointF(), scene->getSpaceContext(),
-                            TupLibraryObject::Item, TupProjectRequest::RebaseTween,
-                            payloadDocument.toString(0), QByteArray(), QString(),
-                            QString(), representativeObjectId);
-                emit requested(&request);
-            }
+            payloadDocument.appendChild(payload);
+            TupProjectRequest request = TupRequestBuilder::createItemRequest(
+                        initScene, previousInitLayer, previousInitFrame,
+                        representativeIndex, QPointF(), scene->getSpaceContext(),
+                        TupLibraryObject::Item, TupProjectRequest::RebaseTween,
+                        payloadDocument.toString(0), QByteArray(), QString(),
+                        QString(), representativeObjectId);
+            emit requested(&request);
         }
     }
 
@@ -1117,46 +1085,7 @@ void MotionTweener::applyTween()
             return;
         }
         QString route = pathToCoords();
-        if (containsSvgMembers) {
-            TupFrame *sourceFrame = frame;
-            if (tweenAlreadyExists && currentTween && currentTween->getInitFrame() != initFrame) {
-                TupLayer *sourceLayer = safeLayerAt(sceneData, currentTween->getInitLayer());
-                TupFrame *existingFrame = sourceLayer ? sourceLayer->frameAt(currentTween->getInitFrame()) : nullptr;
-                if (existingFrame)
-                    sourceFrame = existingFrame;
-            }
-
-            foreach (QGraphicsItem *item, objects) {
-                TupLibraryObject::ObjectType type = TupLibraryObject::Item;
-                int objectIndex = sourceFrame->indexOf(item);
-
-                if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
-                    type = TupLibraryObject::Svg;
-                    objectIndex = sourceFrame->indexOf(svg);
-                }
-
-                QString objectId;
-                if (type == TupLibraryObject::Item) {
-                    TupGraphicObject *graphicObject = sourceFrame->graphicAt(objectIndex);
-                    if (graphicObject)
-                        objectId = graphicObject->objectId();
-                } else if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
-                    objectId = svg->objectId();
-                }
-
-                if (objectId.trimmed().isEmpty() || objectIndex < 0)
-                    continue;
-
-                QString routeCopy = route;
-                TupProjectRequest request = TupRequestBuilder::createItemRequest(
-                            initScene, initLayer, initFrame, objectIndex, QPointF(),
-                            scene->getSpaceContext(), type, TupProjectRequest::SetTween,
-                            configPanel->tweenToXml(initScene, initLayer, initFrame,
-                                                    tweenId, item->pos(), routeCopy),
-                            QByteArray(), QString(), QString(), objectId);
-                emit requested(&request);
-            }
-        } else {
+        {
             QDomDocument document;
             QDomElement root = document.createElement(QStringLiteral("tween_apply"));
             root.setAttribute(QStringLiteral("tween_id"), tweenId);
@@ -1167,9 +1096,20 @@ void MotionTweener::applyTween()
             bool valid = !objects.isEmpty();
             bool unchangedExistingTween = tweenAlreadyExists;
             foreach (QGraphicsItem *item, objects) {
-                const int index = frame->indexOf(item);
-                TupGraphicObject *object = index >= 0 ? frame->graphicAt(index) : nullptr;
-                const QString objectId = object ? object->objectId().trimmed() : QString();
+                TupLibraryObject::ObjectType type = TupLibraryObject::Item;
+                int index = frame->indexOf(item);
+                QString objectId;
+                TupGraphicObject *object = nullptr;
+
+                if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
+                    type = TupLibraryObject::Svg;
+                    index = frame->indexOf(svg);
+                    objectId = svg->objectId().trimmed();
+                } else {
+                    object = index >= 0 ? frame->graphicAt(index) : nullptr;
+                    objectId = object ? object->objectId().trimmed() : QString();
+                }
+
                 if (objectId.isEmpty()) { valid = false; break; }
                 if (representativeId.isEmpty()) {
                     representativeId = objectId;
@@ -1185,7 +1125,7 @@ void MotionTweener::applyTween()
                            << "sceneBounds" << item->sceneBoundingRect();
                 const QString targetTweenXml = configPanel->tweenToXml(
                     initScene, initLayer, initFrame, tweenId, item->pos(), route);
-                if (unchangedExistingTween) {
+                if (unchangedExistingTween && type == TupLibraryObject::Item) {
                     TupItemTweener *existingMemberTween = object->tweenById(tweenId);
                     if (!existingMemberTween) {
                         unchangedExistingTween = false;
@@ -1195,9 +1135,17 @@ void MotionTweener::applyTween()
                         unchangedExistingTween = motionTweenXmlEqual(
                             currentDocument.toString(0), targetTweenXml);
                     }
+                } else if (type == TupLibraryObject::Svg) {
+                    // Keep SVG Apply authoritative and atomic; avoid skipping
+                    // payload emission based on native-only local comparison.
+                    unchangedExistingTween = false;
                 }
                 QDomElement member = document.createElement(QStringLiteral("member"));
                 member.setAttribute(QStringLiteral("object_id"), objectId);
+                member.setAttribute(QStringLiteral("object_type"),
+                                    type == TupLibraryObject::Svg
+                                    ? QStringLiteral("svg")
+                                    : QStringLiteral("item"));
                 member.setAttribute(QStringLiteral("tween"), QString::fromLatin1(
                     targetTweenXml.toUtf8().toBase64()));
                 root.appendChild(member);
@@ -1205,7 +1153,7 @@ void MotionTweener::applyTween()
             if (!valid || representativeId.isEmpty()) {
                 localTweenOperation = false;
                 QApplication::restoreOverrideCursor();
-                TOsd::self()->display(TOsd::Error, tr("Motion Apply requires valid native object IDs."));
+                TOsd::self()->display(TOsd::Error, tr("Motion Apply requires valid tween object IDs."));
                 return;
             }
                 const int total = initFrame + configPanel->totalSteps();
@@ -1219,7 +1167,7 @@ void MotionTweener::applyTween()
                 document.appendChild(root);
                 TupProjectRequest request = TupRequestBuilder::createItemRequest(
                     initScene, initLayer, initFrame, representativeIndex, QPointF(),
-                    scene->getSpaceContext(), TupLibraryObject::Item,
+                    scene->getSpaceContext(), containsSvgMembers ? TupLibraryObject::Svg : TupLibraryObject::Item,
                     TupProjectRequest::ApplyMotionTween, document.toString(0),
                     QByteArray(), QString(), QString(), representativeId);
                 emit requested(&request);
@@ -1227,26 +1175,6 @@ void MotionTweener::applyTween()
         }
 
         TupProjectRequest request;
-
-        // Native Motion Apply already extends required timeline frames inside
-        // one authoritative command and captures layer_counts in its snapshot
-        // state. Emitting separate Frame/Add commands here would split Undo
-        // history and let frame removal diverge from path restoration.
-        if (containsSvgMembers) {
-            int total = initFrame + configPanel->totalSteps();
-            int framesNumber = framesCount();
-            int layersCount = sceneData->layersCount();
-
-            if (total >= framesNumber) {
-                for (int i = framesNumber; i < total; i++) {
-                    for (int j = 0; j < layersCount; j++) {
-                        request = TupRequestBuilder::createFrameRequest(
-                                    initScene, j, i, TupProjectRequest::Add, tr("Frame"));
-                        emit requested(&request);
-                    }
-                }
-            }
-        }
 
         QString selection = QString::number(initLayer) + "," + QString::number(initLayer) + ","
                             + QString::number(initFrame) + "," + QString::number(initFrame);

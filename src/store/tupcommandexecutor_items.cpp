@@ -1695,7 +1695,9 @@ bool TupCommandExecutor::setTween(TupItemResponse *response)
 
 bool TupCommandExecutor::applyMotionTween(TupItemResponse *response)
 {
-    if (!response || response->getItemType() != TupLibraryObject::Item
+    if (!response
+            || (response->getItemType() != TupLibraryObject::Item
+                && response->getItemType() != TupLibraryObject::Svg)
             || response->getObjectId().trimmed().isEmpty()
             || !validateIndices(response->getSceneIndex()))
         return false;

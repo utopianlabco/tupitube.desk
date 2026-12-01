@@ -108,7 +108,7 @@ class TUPITUBE_PLUGIN ScaleTweener : public TupToolPlugin
         void clearSelection();
         void disableSelection();
         void removeTweenFromProject(const QString &tweenId);
-        QTransform initialStep();
+        QTransform initialStep(TupItemTweener *tween) const;
         void refreshTweenList();
         void refreshRebasedTween(const QString &tweenId);
 

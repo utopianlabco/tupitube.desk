@@ -333,8 +333,13 @@ void ScaleTweener::updateScene(TupGraphicsScene *gScene)
 
 void ScaleTweener::setCurrentTween(const QString &tweenId)
 {
-    TupScene *sceneData = scene->currentScene();
-    currentTween = sceneData->tweenById(tweenId);
+    TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+    if (!sceneData || !configPanel) {
+        currentTween = nullptr;
+        return;
+    }
+
+    currentTween = sceneData->tweenById(tweenId.trimmed());
     if (currentTween && currentTween->getType() == TupItemTweener::Scale)
         configPanel->setCurrentTween(currentTween);
     else
@@ -429,6 +434,12 @@ void ScaleTweener::applyTween()
 {
     QApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
 
+    TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+    if (!sceneData || !configPanel) {
+        QApplication::restoreOverrideCursor();
+        return;
+    }
+
     QString name = configPanel->currentTweenName();
     if (name.length() == 0) {
         TOsd::self()->display(TOsd::Warning, tr("Tween name is missing!"));
@@ -437,8 +448,14 @@ void ScaleTweener::applyTween()
     }
 
     TupItemTweener *identityTween = nullptr;
-    if (mode == TupToolPlugin::Edit && currentTween)
-        identityTween = currentTween;
+    if (mode == TupToolPlugin::Edit) {
+        const QString selectedTweenId = configPanel->getTweenIdFromList().trimmed();
+        TupItemTweener *selectedTween = selectedTweenId.isEmpty()
+                ? nullptr
+                : sceneData->tweenById(selectedTweenId);
+        if (selectedTween && selectedTween->getType() == TupItemTweener::Scale)
+            identityTween = selectedTween;
+    }
 
     const bool tweenAlreadyExists = identityTween != nullptr;
     const QString sourceTweenName = tweenAlreadyExists ? identityTween->getTweenName() : name;
@@ -730,7 +747,7 @@ void ScaleTweener::removeTweenFromProject(const QString &tweenId)
         return;
     }
 
-    const QTransform resetTransform = initialStep();
+    const QTransform resetTransform = initialStep(tween);
     const int tweenScene = tween->getInitScene();
     const int tweenLayer = tween->getInitLayer();
     const int tweenFrame = tween->getInitFrame();
@@ -814,12 +831,18 @@ void ScaleTweener::removeTweenFromProject(const QString &tweenId)
     }
 }
 
-QTransform ScaleTweener::initialStep()
+QTransform ScaleTweener::initialStep(TupItemTweener *tween) const
 {
-    TupTweenerStep *step = currentTween->stepAt(0);
+    QTransform transform;
+    if (!tween)
+        return transform;
+
+    TupTweenerStep *step = tween->stepAt(0);
+    if (!step)
+        return transform;
+
     double scaleX = step->verticalScale();
     double scaleY = step->horizontalScale();
-    QTransform transform;
     transform.scale(scaleX, scaleY);
 
     return transform;
@@ -845,6 +868,20 @@ void ScaleTweener::updateMode(TupToolPlugin::Mode currentMode)
     mode = currentMode;
 
     if (mode == TupToolPlugin::Edit) {
+        TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+        if (!sceneData || !configPanel) {
+            currentTween = nullptr;
+            return;
+        }
+
+        const QString selectedTweenId = configPanel->getTweenIdFromList().trimmed();
+        TupItemTweener *selectedTween = selectedTweenId.isEmpty()
+                ? nullptr
+                : sceneData->tweenById(selectedTweenId);
+        currentTween = (selectedTween && selectedTween->getType() == TupItemTweener::Scale)
+                ? selectedTween
+                : nullptr;
+
         if (currentTween) {
             initScene = currentTween->getInitScene();
             initLayer = currentTween->getInitLayer();
@@ -862,7 +899,7 @@ void ScaleTweener::updateMode(TupToolPlugin::Mode currentMode)
             }
 
             if (objects.isEmpty()) {
-                objects = scene->currentScene()->getItemsFromTweenId(currentTween->tweenId());
+                objects = sceneData->getItemsFromTweenId(currentTween->tweenId());
                 origin = currentTween->transformOriginPoint();
             }
         } else {

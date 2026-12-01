@@ -1225,7 +1225,8 @@ bool TupNetProjectManagerHandler::commandExecuted(TupProjectResponse *response)
             TupItemResponse *itemResponse = static_cast<TupItemResponse *>(response);
             const QString commandId = itemResponse->getCommandId().trimmed();
             if (!commandId.isEmpty()
-                    && itemResponse->getItemType() == TupLibraryObject::Item
+                    && (itemResponse->getItemType() == TupLibraryObject::Item
+                        || itemResponse->getItemType() == TupLibraryObject::Svg)
                     && !itemResponse->getObjectId().trimmed().isEmpty()) {
                 UpdateTweenPathRestoreContext context;
                 context.sceneIndex = itemResponse->getSceneIndex();
@@ -1246,7 +1247,8 @@ bool TupNetProjectManagerHandler::commandExecuted(TupProjectResponse *response)
             TupItemResponse *itemResponse = static_cast<TupItemResponse *>(response);
             const QString commandId = itemResponse->getCommandId().trimmed();
             if (!commandId.isEmpty()
-                    && itemResponse->getItemType() == TupLibraryObject::Item
+                    && (itemResponse->getItemType() == TupLibraryObject::Item
+                        || itemResponse->getItemType() == TupLibraryObject::Svg)
                     && !itemResponse->getObjectId().trimmed().isEmpty()) {
                 ApplyMotionTweenRestoreContext context;
                 context.sceneIndex = itemResponse->getSceneIndex();
@@ -1267,7 +1269,8 @@ bool TupNetProjectManagerHandler::commandExecuted(TupProjectResponse *response)
             TupItemResponse *itemResponse = static_cast<TupItemResponse *>(response);
             const QString commandId = itemResponse->getCommandId().trimmed();
             if (!commandId.isEmpty()
-                    && itemResponse->getItemType() == TupLibraryObject::Item
+                    && (itemResponse->getItemType() == TupLibraryObject::Item
+                        || itemResponse->getItemType() == TupLibraryObject::Svg)
                     && !itemResponse->getObjectId().trimmed().isEmpty()) {
                 RebaseTweenRestoreContext context;
                 context.sceneIndex = itemResponse->getSceneIndex();

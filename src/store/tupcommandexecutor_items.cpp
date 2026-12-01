@@ -1340,46 +1340,6 @@ static QString tweenSnapshot(TupItemTweener *tween)
     return document.toString(0);
 }
 
-static QString updateMotionTweenSnapshot(const QString &sourceXml,
-                                         const QString &route,
-                                         const QDomElement &payloadRoot,
-                                         bool semanticPayload,
-                                         QString *error)
-{
-    QDomDocument sourceDocument;
-    if (!sourceDocument.setContent(sourceXml)) {
-        if (error)
-            *error = QStringLiteral("Invalid source tween snapshot");
-        return QString();
-    }
-
-    QDomElement root = sourceDocument.documentElement();
-    if (root.tagName() != QStringLiteral("tweening")
-            || root.attribute(QStringLiteral("type")).toInt() != TupItemTweener::Motion) {
-        if (error)
-            *error = QStringLiteral("UpdateTweenPath requires a Motion tween snapshot");
-        return QString();
-    }
-
-    root.setAttribute(QStringLiteral("coords"), route);
-
-    if (semanticPayload) {
-        root.setAttribute(QStringLiteral("frames"), payloadRoot.attribute(QStringLiteral("frames")));
-        root.setAttribute(QStringLiteral("intervals"), payloadRoot.attribute(QStringLiteral("intervals")));
-
-        while (!root.firstChild().isNull())
-            root.removeChild(root.firstChild());
-
-        QDomElement step = payloadRoot.firstChildElement(QStringLiteral("step"));
-        while (!step.isNull()) {
-            root.appendChild(sourceDocument.importNode(step, true));
-            step = step.nextSiblingElement(QStringLiteral("step"));
-        }
-    }
-
-    return sourceDocument.toString(0);
-}
-
 static bool graphicHasTween(const TupGraphicObject *object, const QString &tweenId)
 {
     if (!object || tweenId.isEmpty())
@@ -2025,119 +1985,19 @@ bool TupCommandExecutor::updateTweenPath(TupItemResponse *response)
     if (!scene || !layer || !frame)
         return false;
 
-    if (response->getItemType() == TupLibraryObject::Svg) {
-        TupFrame *resolvedFrame = frame;
-        int itemIndex = resolveItemIndex(resolvedFrame, response);
-        if (itemIndex < 0) {
-            TupFrame *fallbackFrame = nullptr;
-            int fallbackIndex = -1;
-            if (resolveTweenItemByIdentity(scene, frame, response->getItemType(),
-                                           response->getObjectId().trimmed(), tweenId,
-                                           &fallbackFrame, &fallbackIndex)) {
-                resolvedFrame = fallbackFrame;
-                itemIndex = fallbackIndex;
-            }
-        }
-
-        if (itemIndex < 0)
-            return false;
-
-        response->setItemIndex(itemIndex);
-
-        TupSvgItem *svg = resolvedFrame->svgAt(itemIndex);
-        if (!svg)
-            return false;
-
-        if (response->getObjectId().trimmed().isEmpty()
-                && !svg->objectId().trimmed().isEmpty()) {
-            response->setObjectId(svg->objectId());
-        }
-
-        const QList<TupItemTweener *> tweens = svg->tweensList();
-        int tweenIndex = -1;
-        if (!tweenId.isEmpty())
-            tweenIndex = tweenIndexByIdAndType(tweens, tweenId, TupItemTweener::Motion);
-        if (tweenIndex < 0) {
-            for (int i = 0; i < tweens.count(); ++i) {
-                TupItemTweener *candidate = tweens.at(i);
-                if (candidate && candidate->getType() == TupItemTweener::Motion) {
-                    tweenIndex = i;
-                    break;
-                }
-            }
-        }
-
-        if (tweenIndex < 0)
-            return false;
-
-        TupItemTweener *currentTween = tweens.at(tweenIndex);
-        const QString sourceSnapshot = tweenSnapshot(currentTween);
-        if (sourceSnapshot.trimmed().isEmpty())
-            return false;
-
-        QString targetSnapshot;
-        if (response->getMode() == TupProjectResponse::Undo
-                || response->getMode() == TupProjectResponse::Redo) {
-            QString sourceState;
-            QString targetState;
-            if (!TupTweenService::unpackSnapshots(
-                    response->getState(), &sourceState, &targetState)) {
-                return false;
-            }
-
-            targetSnapshot = response->getMode() == TupProjectResponse::Undo
-                ? sourceState : targetState;
-        } else if (response->external() && !response->getData().trimmed().isEmpty()) {
-            targetSnapshot = QString::fromUtf8(response->getData());
-        } else {
-            QString updateError;
-            targetSnapshot = updateMotionTweenSnapshot(
-                sourceSnapshot, route, payload, semanticPayload, &updateError);
-            if (targetSnapshot.trimmed().isEmpty()) {
-                #ifdef TUP_DEBUG
-                    qWarning() << "[TupCommandExecutor::updateTweenPath()] - SVG update failed ->"
-                               << updateError;
-                #endif
-                return false;
-            }
-
-            const QString packedState = TupTweenService::packSnapshots(
-                sourceSnapshot, targetSnapshot);
-            if (packedState.trimmed().isEmpty())
-                return false;
-            response->setState(packedState);
-            response->setData(targetSnapshot.toUtf8());
-        }
-
-        TupItemTweener *replacement = new TupItemTweener();
-        replacement->fromXml(targetSnapshot);
-        if (replacement->getType() != TupItemTweener::Motion) {
-            delete replacement;
-            return false;
-        }
-
-        replacement->setZLevel(itemIndex);
-        svg->addTween(replacement);
-
-        const int effectiveLayerIndex = resolvedFrame->parentLayer()
-            ? resolvedFrame->parentLayer()->layerIndex() : layerIndex;
-        scene->addTweenObject(effectiveLayerIndex, svg);
-
-        emit responsed(response);
-        return true;
-    }
-
     const QString objectId = response->getObjectId().trimmed();
     if (objectId.isEmpty()) {
         #ifdef TUP_DEBUG
-            qWarning() << "[TupCommandExecutor::updateTweenPath()] - Native UpdateTweenPath requires object_id";
+            qWarning() << "[TupCommandExecutor::updateTweenPath()] - UpdateTweenPath requires object_id";
         #endif
         return false;
     }
 
-    if (!semanticPayload) {
+    if (!semanticPayload
+            && response->getMode() == TupProjectResponse::Do
+            && !response->external()) {
         #ifdef TUP_DEBUG
-            qWarning() << "[TupCommandExecutor::updateTweenPath()] - Native UpdateTweenPath requires semantic payload";
+            qWarning() << "[TupCommandExecutor::updateTweenPath()] - UpdateTweenPath requires semantic payload";
         #endif
         return false;
     }

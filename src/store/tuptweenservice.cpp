@@ -190,37 +190,6 @@ bool relocateSvgItem(TupSvgItem *item, TupFrame *targetFrame,
 }
 
 
-QList<QString> nativeMotionMemberIds(TupScene *scene, const QString &tweenId)
-{
-    QList<QString> objectIds;
-    if (!scene || tweenId.trimmed().isEmpty())
-        return objectIds;
-
-    for (int layerIndex = 0; layerIndex < scene->layersCount(); ++layerIndex) {
-        TupLayer *layer = scene->layerAt(layerIndex);
-        if (!layer)
-            continue;
-
-        for (int frameIndex = 0; frameIndex < layer->framesCount(); ++frameIndex) {
-            TupFrame *frame = layer->frameAt(frameIndex);
-            if (!frame)
-                continue;
-
-            for (int objectIndex = 0; objectIndex < frame->graphicsCount(); ++objectIndex) {
-                TupGraphicObject *object = frame->graphicAt(objectIndex);
-                if (!object || !object->tweenById(tweenId))
-                    continue;
-
-                const QString objectId = object->objectId().trimmed();
-                if (!objectId.isEmpty() && !objectIds.contains(objectId))
-                    objectIds.append(objectId);
-            }
-        }
-    }
-
-    return objectIds;
-}
-
 QList<MemberState> motionMembersByTweenId(TupScene *scene, const QString &tweenId)
 {
     QList<MemberState> members;
@@ -493,20 +462,6 @@ QString createSnapshot(TupScene *scene, const QString &tweenId,
     return document.toString(0);
 }
 
-QString createSnapshot(TupScene *scene, const QString &tweenId,
-                       const QList<QString> &objectIds, QString *error,
-                       bool allowAbsent = false, bool allLayerCounts = false)
-{
-    QList<MemberState> members;
-    for (const QString &objectId : objectIds) {
-        MemberState member;
-        member.objectId = objectId;
-        member.isSvg = false;
-        members.append(member);
-    }
-    return createSnapshot(scene, tweenId, members, error, allowAbsent, allLayerCounts);
-}
-
 bool parseSnapshot(const QString &snapshot, QString *tweenId, int *layerIndex,
                    int *frameCount, QList<MemberState> *members, QString *error)
 {
@@ -697,50 +652,48 @@ TupTweenService::Result TupTweenService::updateMotionTweenPath(
         return result;
     }
 
-    int representativePosition = -1;
-    TupGraphicObject *representative = findGraphicObject(
-        scene, normalizedObjectId, nullptr, nullptr, &representativePosition);
-    TupItemTweener *representativeTween = representative
-        ? representative->tweenById(normalizedTweenId) : nullptr;
-    if (!representative || representativePosition < 0 || !representativeTween
-            || representativeTween->getType() != TupItemTweener::Motion) {
+    const QList<MemberState> members = motionMembersByTweenId(scene, normalizedTweenId);
+    if (members.isEmpty()) {
+        result.error = QStringLiteral("UpdateTweenPath membership could not be resolved");
+        return result;
+    }
+
+    bool representativeFound = false;
+    for (const MemberState &member : members) {
+        if (member.objectId == normalizedObjectId) {
+            representativeFound = true;
+            break;
+        }
+    }
+
+    if (!representativeFound) {
         result.error = QStringLiteral("UpdateTweenPath object_id is not bound to tween_id");
         return result;
     }
 
-    const QList<QString> objectIds = nativeMotionMemberIds(scene, normalizedTweenId);
-    if (objectIds.isEmpty() || !objectIds.contains(normalizedObjectId)) {
-        result.error = QStringLiteral("UpdateTweenPath native membership could not be resolved");
-        return result;
-    }
-
-    // This milestone is native-only. Refuse to claim one atomic logical update
-    // if the tween also contains an SVG member whose durable identity is still
-    // intentionally deferred.
-    const QList<QGraphicsItem *> indexedMembers = scene->getItemsFromTweenId(normalizedTweenId);
-    if (indexedMembers.size() != objectIds.size()) {
-        result.error = QStringLiteral("UpdateTweenPath atomic native update does not support SVG members");
-        return result;
-    }
-
     result.sourceSnapshot = createSnapshot(
-        scene, normalizedTweenId, objectIds, &result.error);
+        scene, normalizedTweenId, members, &result.error);
     if (result.sourceSnapshot.isEmpty())
         return result;
 
     const QDomElement payloadRoot = payloadDocument.documentElement();
     bool applied = true;
-    for (const QString &memberObjectId : objectIds) {
+    for (const MemberState &member : members) {
         int layerIndex = -1;
         int position = -1;
-        TupGraphicObject *object = findGraphicObject(
-            scene, memberObjectId, &layerIndex, nullptr, &position);
-        TupItemTweener *memberTween = object
-            ? object->tweenById(normalizedTweenId) : nullptr;
+        TupGraphicObject *object = nullptr;
+        TupSvgItem *svg = nullptr;
+        if (member.isSvg)
+            svg = findSvgItem(scene, member.objectId, &layerIndex, nullptr, &position);
+        else
+            object = findGraphicObject(scene, member.objectId, &layerIndex, nullptr, &position);
+
+        TupItemTweener *memberTween = member.isSvg
+            ? (svg ? svg->tweenById(normalizedTweenId) : nullptr)
+            : (object ? object->tweenById(normalizedTweenId) : nullptr);
         const QString sourceXml = tweenXml(memberTween);
-        if (!object || position < 0 || !memberTween
-                || memberTween->getType() != TupItemTweener::Motion
-                || sourceXml.isEmpty()) {
+        if ((member.isSvg ? !svg : !object) || position < 0 || !memberTween
+                || memberTween->getType() != TupItemTweener::Motion || sourceXml.isEmpty()) {
             result.error = QStringLiteral("UpdateTweenPath member disappeared before mutation");
             applied = false;
             break;
@@ -749,14 +702,18 @@ TupTweenService::Result TupTweenService::updateMotionTweenPath(
         const QString targetXml = motionPathTargetXml(
             sourceXml, payloadRoot, normalizedTweenId, route,
             intervals, frames, &result.error);
-        if (targetXml.isEmpty()
-                || !replaceTween(object, targetXml, normalizedTweenId,
-                                 position, &result.error)) {
+        const bool replaced = member.isSvg
+            ? replaceTween(svg, targetXml, normalizedTweenId, position, &result.error)
+            : replaceTween(object, targetXml, normalizedTweenId, position, &result.error);
+        if (targetXml.isEmpty() || !replaced) {
             applied = false;
             break;
         }
 
-        scene->addTweenObject(layerIndex, object);
+        if (member.isSvg)
+            scene->addTweenObject(layerIndex, svg);
+        else
+            scene->addTweenObject(layerIndex, object);
     }
 
     if (!applied) {
@@ -767,7 +724,7 @@ TupTweenService::Result TupTweenService::updateMotionTweenPath(
     }
 
     result.targetSnapshot = createSnapshot(
-        scene, normalizedTweenId, objectIds, &result.error);
+        scene, normalizedTweenId, members, &result.error);
     if (result.targetSnapshot.isEmpty()) {
         QString rollbackError;
         if (!restoreMotionTweenSnapshot(scene, result.sourceSnapshot, &rollbackError))

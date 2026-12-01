@@ -37,11 +37,11 @@ class TUPITUBE_EXPORT TupTweenService
         // restored before returning false.
         static Result rebaseMotionTween(TupScene *scene, const QString &payload);
 
-        // Updates one logical native Motion tween. object_id identifies one
-        // representative member for durable membership validation; payload
-        // carries the canonical path/timing intent. All native members bound to
-        // tween_id are updated atomically and the returned snapshots describe
-        // the complete logical tween membership.
+        // Updates one logical Motion tween (native and/or SVG members).
+        // object_id identifies one representative member for durable
+        // membership validation; payload carries the canonical path/timing
+        // intent. All members bound to tween_id are updated atomically and
+        // the returned snapshots describe the complete logical membership.
         static Result updateMotionTweenPath(TupScene *scene,
                                             const QString &tweenId,
                                             const QString &objectId,

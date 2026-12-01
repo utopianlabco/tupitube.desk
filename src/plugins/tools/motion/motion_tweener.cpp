@@ -441,20 +441,32 @@ void MotionTweener::updateTweenPath()
 
     const QString route = pathToCoords();
 
-    // Native Motion path editing is one logical tween mutation. Use one
-    // representative native member only for durable membership validation;
-    // TupTweenService applies the resulting Motion state to every native member
-    // bound to tween_id atomically.
+    // Motion path editing is one logical tween mutation. Use one
+    // representative member (native or SVG) for durable membership
+    // validation; the service applies the resulting Motion state to every
+    // member bound to tween_id atomically.
     int representativeIndex = -1;
     QString representativeObjectId;
     QGraphicsItem *representativeItem = nullptr;
-    QList<QPair<TupSvgItem *, int>> svgMembers;
+    TupLibraryObject::ObjectType representativeType = TupLibraryObject::Item;
 
     foreach (QGraphicsItem *item, objects) {
         if (TupSvgItem *svg = qgraphicsitem_cast<TupSvgItem *>(item)) {
             const int svgIndex = frame->indexOf(svg);
-            if (svgIndex >= 0)
-                svgMembers.append(qMakePair(svg, svgIndex));
+            const QString objectId = svg ? svg->objectId().trimmed() : QString();
+            if (svgIndex < 0 || objectId.isEmpty()) {
+                #ifdef TUP_DEBUG
+                    qWarning() << "[Motion Tweener::updateTweenPath()] - SVG tween member cannot be resolved by object_id";
+                #endif
+                return;
+            }
+
+            if (representativeObjectId.isEmpty()) {
+                representativeIndex = svgIndex;
+                representativeObjectId = objectId;
+                representativeItem = svg;
+                representativeType = TupLibraryObject::Svg;
+            }
             continue;
         }
 
@@ -474,74 +486,68 @@ void MotionTweener::updateTweenPath()
             representativeIndex = objectIndex;
             representativeObjectId = objectId;
             representativeItem = item;
+            representativeType = TupLibraryObject::Item;
         }
     }
 
-    if (!representativeObjectId.isEmpty()) {
-        const QPointF representativePoint = representativeItem
-                ? representativeItem->pos() : QPointF();
-        QString routeCopy = route;
-        const QString targetTweenXml = configPanel->tweenToXml(
-                    initScene, initLayer, initFrame, tweenId,
-                    representativePoint, routeCopy);
-
-        QDomDocument targetDocument;
-        if (!targetDocument.setContent(targetTweenXml)) {
-            #ifdef TUP_DEBUG
-                qWarning() << "[Motion Tweener::updateTweenPath()] - Unable to serialize Motion path timing state";
-            #endif
-            return;
-        }
-
-        const QDomElement targetRoot = targetDocument.documentElement();
-        if (targetRoot.tagName() != QStringLiteral("tweening")
-                || targetRoot.attribute(QStringLiteral("tween_id")).trimmed() != tweenId) {
-            #ifdef TUP_DEBUG
-                qWarning() << "[Motion Tweener::updateTweenPath()] - Invalid Motion target state";
-            #endif
-            return;
-        }
-
-        QDomDocument payloadDocument;
-        QDomElement payload = payloadDocument.createElement(QStringLiteral("tween_path_update"));
-        payload.setAttribute(QStringLiteral("tween_id"), tweenId);
-        payload.setAttribute(QStringLiteral("coords"), route);
-        payload.setAttribute(QStringLiteral("frames"), targetRoot.attribute(QStringLiteral("frames")));
-        payload.setAttribute(QStringLiteral("intervals"), targetRoot.attribute(QStringLiteral("intervals")));
-
-        QDomElement step = targetRoot.firstChildElement(QStringLiteral("step"));
-        while (!step.isNull()) {
-            payload.appendChild(payloadDocument.importNode(step, true));
-            step = step.nextSiblingElement(QStringLiteral("step"));
-        }
-
-        payloadDocument.appendChild(payload);
-        TupProjectRequest request = TupRequestBuilder::createItemRequest(
-                                    initScene, initLayer, initFrame,
-                                    representativeIndex, QPointF(),
-                                    scene->getSpaceContext(), TupLibraryObject::Item,
-                                    TupProjectRequest::UpdateTweenPath,
-                                    payloadDocument.toString(0), QByteArray(),
-                                    QString(), QString(), representativeObjectId);
-        emit requested(&request);
-
-        // Local optimistic execution may replace the per-member serialized tween
-        // instances while preserving tween_id. Rebind the editor to the current
-        // logical tween before the next user edit.
-        currentTween = sceneData->tweenById(tweenId);
+    if (representativeObjectId.isEmpty()) {
+        #ifdef TUP_DEBUG
+            qWarning() << "[Motion Tweener::updateTweenPath()] - No tween member can be resolved for atomic UpdateTweenPath";
+        #endif
+        return;
     }
 
-    // SVG stable identity remains deferred. Preserve the legacy response-only
-    // request for SVG-only/mixed membership without claiming atomic SVG support.
-    for (const QPair<TupSvgItem *, int> &member : svgMembers) {
-        Q_UNUSED(member.first)
-        TupProjectRequest request = TupRequestBuilder::createItemRequest(
-                                    initScene, initLayer, initFrame, member.second,
-                                    QPointF(), scene->getSpaceContext(),
-                                    TupLibraryObject::Svg,
-                                    TupProjectRequest::UpdateTweenPath, route);
-        emit requested(&request);
+    const QPointF representativePoint = representativeItem
+            ? representativeItem->pos() : QPointF();
+    QString routeCopy = route;
+    const QString targetTweenXml = configPanel->tweenToXml(
+                initScene, initLayer, initFrame, tweenId,
+                representativePoint, routeCopy);
+
+    QDomDocument targetDocument;
+    if (!targetDocument.setContent(targetTweenXml)) {
+        #ifdef TUP_DEBUG
+            qWarning() << "[Motion Tweener::updateTweenPath()] - Unable to serialize Motion path timing state";
+        #endif
+        return;
     }
+
+    const QDomElement targetRoot = targetDocument.documentElement();
+    if (targetRoot.tagName() != QStringLiteral("tweening")
+            || targetRoot.attribute(QStringLiteral("tween_id")).trimmed() != tweenId) {
+        #ifdef TUP_DEBUG
+            qWarning() << "[Motion Tweener::updateTweenPath()] - Invalid Motion target state";
+        #endif
+        return;
+    }
+
+    QDomDocument payloadDocument;
+    QDomElement payload = payloadDocument.createElement(QStringLiteral("tween_path_update"));
+    payload.setAttribute(QStringLiteral("tween_id"), tweenId);
+    payload.setAttribute(QStringLiteral("coords"), route);
+    payload.setAttribute(QStringLiteral("frames"), targetRoot.attribute(QStringLiteral("frames")));
+    payload.setAttribute(QStringLiteral("intervals"), targetRoot.attribute(QStringLiteral("intervals")));
+
+    QDomElement step = targetRoot.firstChildElement(QStringLiteral("step"));
+    while (!step.isNull()) {
+        payload.appendChild(payloadDocument.importNode(step, true));
+        step = step.nextSiblingElement(QStringLiteral("step"));
+    }
+
+    payloadDocument.appendChild(payload);
+    TupProjectRequest request = TupRequestBuilder::createItemRequest(
+                                initScene, initLayer, initFrame,
+                                representativeIndex, QPointF(),
+                                scene->getSpaceContext(), representativeType,
+                                TupProjectRequest::UpdateTweenPath,
+                                payloadDocument.toString(0), QByteArray(),
+                                QString(), QString(), representativeObjectId);
+    emit requested(&request);
+
+    // Local optimistic execution may replace the per-member serialized tween
+    // instances while preserving tween_id. Rebind the editor to the current
+    // logical tween before the next user edit.
+    currentTween = sceneData->tweenById(tweenId);
 
     doList << linePath->path();
 }

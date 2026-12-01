@@ -417,7 +417,8 @@ bool TupProjectCommand::isItemUpdateTweenPath() const
     }
 
     TupItemResponse *itemResponse = static_cast<TupItemResponse *>(response);
-    return itemResponse->getItemType() == TupLibraryObject::Item
+        return (itemResponse->getItemType() == TupLibraryObject::Item
+            || itemResponse->getItemType() == TupLibraryObject::Svg)
         && !itemResponse->getObjectId().trimmed().isEmpty();
 }
 

@@ -927,7 +927,19 @@ void OpacityTweener::frameResponse(const TupFrameResponse *event)
     if (configPanel && scene && scene->currentScene())
         configPanel->updateTimelineContext(framesCount(), scene->currentFrameIndex());
 
-    if (event->getAction() == TupProjectRequest::Remove && scene->currentLayerIndex() == event->getLayerIndex())
+    if (event->getAction() == TupProjectRequest::Add
+            && scene
+            && scene->currentSceneIndex() == event->getSceneIndex()
+            && (event->getMode() == TupProjectResponse::Undo
+                || event->getMode() == TupProjectResponse::Redo
+                || event->external())) {
+        init(scene);
+        return;
+    }
+
+    if ((event->getAction() == TupProjectRequest::Remove
+            || event->getAction() == TupProjectRequest::RemoveSelection)
+            && scene->currentLayerIndex() == event->getLayerIndex())
         init(scene);
 
     if (event->getAction() == TupProjectRequest::Select) {

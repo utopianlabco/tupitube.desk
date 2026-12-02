@@ -105,7 +105,6 @@ bool TupCommandExecutor::removeFrame(TupFrameResponse *response)
             if (frame) {
                 QDomDocument doc;
                 doc.appendChild(frame->toXml(doc));
-                scene->removeTweensFromFrame(layerIndex, pos);
 
                 if (layer->removeFrame(pos)) {
                     response->setState(doc.toString(0));
@@ -130,6 +129,10 @@ bool TupCommandExecutor::removeFrameSelection(TupFrameResponse *response)
     int layerIndex = response->getLayerIndex();
     int frameIndex = response->getFrameIndex();
     QString selection = response->getArg().toString();
+    const QByteArray modeHint = response->getData().trimmed().toLower();
+    const bool treatAsUndoRestore = response->getMode() == TupProjectResponse::Undo
+        || (response->getMode() == TupProjectResponse::Do
+            && modeHint == QByteArrayLiteral("undo"));
 
     QStringList blocks = selection.split(":");
     QStringList params = blocks.at(0).split(",");
@@ -144,12 +147,11 @@ bool TupCommandExecutor::removeFrameSelection(TupFrameResponse *response)
             if (layer) {
                 int framesTotal = frameIndex + frames;
                 for (int j=frameIndex; j<framesTotal; j++) {
-                    if (response->getMode() == TupProjectResponse::Do || response->getMode() == TupProjectResponse::Redo) {
+                    if (!treatAsUndoRestore) {
                         if (frameIndex < layer->framesCount()) {
                             TupFrame *frame = layer->frameAt(frameIndex);
                             if (frame) {
                                 scene->removeStoryboardScene(frameIndex);
-                                scene->removeTweensFromFrame(i, frameIndex);
 
                                 if (layer->framesCount() == 1) {
                                     if (!layer->resetFrame(frameIndex))
@@ -545,7 +547,6 @@ bool TupCommandExecutor::pasteFrameSelection(TupFrameResponse *response)
                                 if (frame) {
                                     // SQA: Check if these instructions are required in this context 
                                     scene->removeStoryboardScene(pos);
-                                    scene->removeTweensFromFrame(i, pos);
 
                                     if (layer->framesCount() == 1) {
                                         if (!layer->resetFrame(pos))

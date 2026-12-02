@@ -1300,6 +1300,10 @@ bool TupNetProjectManagerHandler::commandExecuted(TupProjectResponse *response)
         && response->getPart() == TupProjectRequest::Item
         && response->originalAction() == TupProjectRequest::Move;
 
+    const bool removeSelectionUndoOrRedo = undoOrRedo
+        && response->getPart() == TupProjectRequest::Frame
+        && response->originalAction() == TupProjectRequest::RemoveSelection;
+
     const bool removeTweenUndoOrRedo = undoOrRedo
         && response->getPart() == TupProjectRequest::Item
         && response->originalAction() == TupProjectRequest::RemoveTween;
@@ -1392,6 +1396,19 @@ bool TupNetProjectManagerHandler::commandExecuted(TupProjectResponse *response)
                 QString(),
                 itemResponse->getObjectId());
         }
+    } else if (removeSelectionUndoOrRedo) {
+        TupFrameResponse *frameResponse = static_cast<TupFrameResponse *>(response);
+        const QByteArray modeHint = response->getMode() == TupProjectResponse::Undo
+            ? QByteArrayLiteral("undo")
+            : QByteArrayLiteral("redo");
+
+        request = TupRequestBuilder::createFrameRequest(
+            frameResponse->getSceneIndex(),
+            frameResponse->getLayerIndex(),
+            frameResponse->getFrameIndex(),
+            TupProjectRequest::RemoveSelection,
+            response->getArg().toString(),
+            modeHint);
     } else if (moveUndoOrRedo) {
         TupItemResponse *itemResponse = static_cast<TupItemResponse *>(response);
         const QString objectId = itemResponse->getObjectId().trimmed();

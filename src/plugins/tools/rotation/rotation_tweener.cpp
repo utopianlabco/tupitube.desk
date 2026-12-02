@@ -50,6 +50,7 @@
 #include "tuplibraryobject.h"
 #include "tupscene.h"
 #include "tuplayer.h"
+#include "tweenerlifecycleguard.h"
 #include "talgorithm.h"
 
 #include <QMessageBox>
@@ -371,7 +372,7 @@ void RotationTweener::setCurrentTween(const QString &tweenId)
     if (currentTween && currentTween->getType() == TupItemTweener::Rotation)
         configPanel->setCurrentTween(currentTween);
     else
-        currentTween = nullptr;
+        TweenerLifecycleGuard::clearInvalidTweenSelection(configPanel, currentTween);
 }
 
 // The active layer is the source of truth at the Add Tween boundary.
@@ -1024,7 +1025,7 @@ void RotationTweener::refreshTweenList()
     configPanel->loadTweenList(tweenList);
 
     if (tweenList.isEmpty()) {
-        currentTween = nullptr;
+        TweenerLifecycleGuard::clearInvalidTweenSelection(configPanel, currentTween);
         return;
     }
 
@@ -1097,8 +1098,7 @@ void RotationTweener::frameResponse(const TupFrameResponse *event)
         // The frame remains in Undo storage, but its tweens are no longer active.
         // Rebuild the editor list and discard references to the old selection.
         clearSelection();
-        currentTween = nullptr;
-        configPanel->setCurrentTween(nullptr);
+        TweenerLifecycleGuard::clearInvalidTweenSelection(configPanel, currentTween);
         init(scene);
         return;
     }
@@ -1106,7 +1106,19 @@ void RotationTweener::frameResponse(const TupFrameResponse *event)
     if (configPanel && scene && scene->currentScene())
         configPanel->updateTimelineContext(framesCount(), scene->currentFrameIndex());
 
-    if (event->getAction() == TupProjectRequest::RemoveSelection && initLayer == event->getLayerIndex())
+    if (event->getAction() == TupProjectRequest::Add
+            && scene
+            && scene->currentSceneIndex() == event->getSceneIndex()
+            && (event->getMode() == TupProjectResponse::Undo
+                || event->getMode() == TupProjectResponse::Redo
+                || event->external())) {
+        init(scene);
+        return;
+    }
+
+    if (TweenerLifecycleGuard::isFrameInvalidationAction(event->getAction())
+            && event->getAction() != TupProjectRequest::Reset
+            && initLayer == event->getLayerIndex())
         init(scene);
 
     if (event->getAction() == TupProjectRequest::Select)

@@ -53,6 +53,7 @@
 #include "tupscene.h"
 #include "tuplayer.h"
 #include "tupframe.h"
+#include "tweenerlifecycleguard.h"
 #include "talgorithm.h"
 
 #include <QMessageBox>
@@ -1348,8 +1349,7 @@ void MotionTweener::refreshTweenList()
     configPanel->loadTweenList(tweenList);
 
     if (tweenList.isEmpty()) {
-        currentTween = nullptr;
-        currentTweenId.clear();
+        TweenerLifecycleGuard::clearInvalidTweenSelection(configPanel, currentTween, &currentTweenId);
         return;
     }
 
@@ -1574,9 +1574,7 @@ void MotionTweener::setCurrentTween(const QString &tweenId)
     if (resolveMotionTween(tweenId)) {
         configPanel->setCurrentTween(currentTween);
     } else {
-        currentTween = nullptr;
-        currentTweenId.clear();
-        configPanel->setCurrentTween(nullptr);
+        TweenerLifecycleGuard::clearInvalidTweenSelection(configPanel, currentTween, &currentTweenId);
     }
 }
 
@@ -1771,9 +1769,7 @@ void MotionTweener::frameResponse(const TupFrameResponse *response)
         // The frame remains in Undo storage, but its tweens are no longer active.
         // Rebuild the editor list and discard references to the old selection.
         clearSelection();
-        currentTween = nullptr;
-        currentTweenId.clear();
-        configPanel->setCurrentTween(nullptr);
+        TweenerLifecycleGuard::clearInvalidTweenSelection(configPanel, currentTween, &currentTweenId);
         init(scene);
         return;
     }
@@ -1781,11 +1777,25 @@ void MotionTweener::frameResponse(const TupFrameResponse *response)
     if (configPanel && scene && scene->currentScene())
         configPanel->updateTimelineContext(framesCount(), scene->currentFrameIndex());
 
+    if (response->getAction() == TupProjectRequest::Add
+            && scene
+            && scene->currentSceneIndex() == response->getSceneIndex()
+            && (response->getMode() == TupProjectResponse::Undo
+                || response->getMode() == TupProjectResponse::Redo
+                || response->external())) {
+        // Frame Undo/Redo can restore tween membership without emitting
+        // tween-specific item events. Rebuild the manager list from model state.
+        init(scene);
+        return;
+    }
+
     #ifdef TUP_DEBUG
         qDebug() << "[Motion Tweener::frameResponse()] - index ->" << response->getFrameIndex();
     #endif
 
-    if (response->getAction() == TupProjectRequest::Remove && scene->currentLayerIndex() == response->getLayerIndex()) {
+    if (TweenerLifecycleGuard::isFrameInvalidationAction(response->getAction())
+            && response->getAction() != TupProjectRequest::Reset
+            && scene->currentLayerIndex() == response->getLayerIndex()) {
         isPathInScene = false;
         init(scene);
 

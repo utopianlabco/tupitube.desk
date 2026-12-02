@@ -195,6 +195,14 @@ bool TupLayer::restoreFrame(int index)
         TupFrame *frame = undoFrames.takeLast();
         if (frame) {
             frames.insert(index, frame);
+            foreach (TupGraphicObject *object, frame->graphicItems()) {
+                if (object && !object->tweensList().isEmpty())
+                    addTweenObject(object);
+            }
+            foreach (TupSvgItem *object, frame->svgItems()) {
+                if (object && !object->tweensList().isEmpty())
+                    addTweenObject(object);
+            }
             framesCounter++;
 
             return true;
@@ -219,6 +227,10 @@ bool TupLayer::removeFrame(int pos)
 
     TupFrame *toRemove = frameAt(pos);
     if (toRemove) {
+        foreach (TupGraphicObject *object, toRemove->graphicItems())
+            removeTweenObject(object);
+        foreach (TupSvgItem *object, toRemove->svgItems())
+            removeTweenObject(object);
         undoFrames << frames.takeAt(pos);
         framesCounter--;
 

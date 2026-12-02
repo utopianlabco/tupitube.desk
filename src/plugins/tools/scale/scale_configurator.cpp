@@ -46,6 +46,7 @@ ScaleConfigurator::ScaleConfigurator(QWidget *parent) : QFrame(parent)
 {
     framesCount = 1;
     currentFrame = 0;
+    currentTween = nullptr;
 
     currentMode = TupToolPlugin::View;
     state = ScaleConfigurator::Manager;
@@ -111,8 +112,18 @@ void ScaleConfigurator::activePropertiesPanel(bool enable)
 void ScaleConfigurator::setCurrentTween(TupItemTweener *tween)
 {
     currentTween = tween;
-    if (currentTween)
+    if (currentTween) {
         tweenManager->selectTween(currentTween->tweenId());
+        return;
+    }
+
+    // The selected tween may have been removed from the project while
+    // properties were open; collapse stale edit state immediately.
+    settingsPanel->notifySelection(false);
+    if (state == ScaleConfigurator::Properties
+            && currentMode == TupToolPlugin::Edit) {
+        closeSettingsPanel();
+    }
 }
 
 void ScaleConfigurator::setTweenManagerPanel()
@@ -216,6 +227,20 @@ void ScaleConfigurator::addTween(const QString &name)
 
 void ScaleConfigurator::editTween()
 {
+    const QString tweenId = tweenManager->currentTweenId();
+    if (!tweenId.isEmpty())
+        updateTweenData(tweenId);
+
+    if (!currentTween) {
+        if (!tweenId.isEmpty())
+            tweenManager->removeItemFromList();
+
+        activeButtonsPanel(tweenManager->listSize() > 0);
+        closeSettingsPanel();
+        TOsd::self()->display(TOsd::Warning, tr("The selected tween is no longer available."));
+        return;
+    }
+
     currentMode = TupToolPlugin::Edit;
     emit setMode(currentMode);
 
@@ -321,6 +346,18 @@ TupToolPlugin::Mode ScaleConfigurator::mode()
 
 void ScaleConfigurator::applyItem()
 {
+    if (currentMode == TupToolPlugin::Edit) {
+        const QString tweenId = tweenManager->currentTweenId();
+        if (!tweenId.isEmpty())
+            updateTweenData(tweenId);
+
+        if (!currentTween) {
+            closeSettingsPanel();
+            TOsd::self()->display(TOsd::Warning, tr("The selected tween is no longer available."));
+            return;
+        }
+    }
+
     const QString name = settingsPanel->currentTweenName().trimmed();
     if (!tweenManager->isTweenNameAvailable(name)) {
         TOsd::self()->display(TOsd::Error, name.isEmpty() ? tr("Tween name is missing!") : tr("Tween name already exists!"));

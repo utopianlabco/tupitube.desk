@@ -114,7 +114,7 @@ class TUPITUBE_PLUGIN ShearTweener : public TupToolPlugin
         void disableSelection();
         void addTarget();
         void removeTweenFromProject(const QString &tweenId);
-        QTransform initialStep();
+        QTransform initialStep(TupItemTweener *tween) const;
         void refreshTweenList();
         void refreshAuthoritativeTween(const QString &tweenId);
 

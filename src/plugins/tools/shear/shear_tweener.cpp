@@ -801,7 +801,7 @@ void ShearTweener::removeTweenFromProject(const QString &tweenId)
         return;
     }
 
-    const QTransform resetTransform = initialStep();
+    const QTransform resetTransform = initialStep(tween);
     const int tweenScene = tween->getInitScene();
     const int tweenLayer = tween->getInitLayer();
     const int tweenFrame = tween->getInitFrame();
@@ -885,12 +885,18 @@ void ShearTweener::removeTweenFromProject(const QString &tweenId)
     }
 }
 
-QTransform ShearTweener::initialStep()
+QTransform ShearTweener::initialStep(TupItemTweener *tween) const
 {
-    TupTweenerStep *step = currentTween->stepAt(0);
+    QTransform transform;
+    if (!tween)
+        return transform;
+
+    TupTweenerStep *step = tween->stepAt(0);
+    if (!step)
+        return transform;
+
     double shearX = step->verticalShear();
     double shearY = step->horizontalShear();
-    QTransform transform;
     transform.shear(shearX, shearY);
 
     return transform;

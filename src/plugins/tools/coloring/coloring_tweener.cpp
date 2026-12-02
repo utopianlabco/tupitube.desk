@@ -341,7 +341,12 @@ void ColoringTweener::updateScene(TupGraphicsScene *gScene)
 
 void ColoringTweener::setCurrentTween(const QString &tweenId)
 {
-    TupScene *sceneData = scene->currentScene();
+    TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+    if (!sceneData || !configPanel) {
+        currentTween = nullptr;
+        return;
+    }
+
     currentTween = sceneData->tweenById(tweenId);
     if (currentTween && currentTween->getType() == TupItemTweener::Coloring)
         configPanel->setCurrentTween(currentTween);
@@ -463,6 +468,12 @@ void ColoringTweener::applyTween()
 {
     QApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
 
+    TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+    if (!configPanel || !sceneData) {
+        QApplication::restoreOverrideCursor();
+        return;
+    }
+
     QString name = configPanel->currentTweenName();
     if (name.length() == 0) {
         TOsd::self()->display(TOsd::Warning, tr("Tween name is missing!"));
@@ -471,8 +482,14 @@ void ColoringTweener::applyTween()
     }
 
     TupItemTweener *identityTween = nullptr;
-    if (mode == TupToolPlugin::Edit && currentTween)
-        identityTween = currentTween;
+    if (mode == TupToolPlugin::Edit) {
+        const QString selectedTweenId = configPanel->getTweenIdFromList().trimmed();
+        TupItemTweener *selectedTween = !selectedTweenId.isEmpty()
+                ? sceneData->tweenById(selectedTweenId)
+                : nullptr;
+        if (selectedTween && selectedTween->getType() == TupItemTweener::Coloring)
+            identityTween = selectedTween;
+    }
 
     const bool tweenAlreadyExists = identityTween != nullptr;
     const QString sourceTweenName = tweenAlreadyExists ? identityTween->getTweenName() : name;
@@ -535,7 +552,6 @@ void ColoringTweener::applyTween()
         if (initFrame != previousInitFrame) {
             semanticRebase = true;
 
-            TupScene *sceneData = scene->currentScene();
             TupLayer *layer = sceneData->layerAt(previousInitLayer);
             TupFrame *sourceFrame = layer ? layer->frameAt(previousInitFrame) : nullptr;
             if (!sourceFrame) {
@@ -605,7 +621,6 @@ void ColoringTweener::applyTween()
                         representativeObjectId);
             emit requested(&request);
         } else {
-            TupScene *sceneData = scene->currentScene();
             TupLayer *layer = sceneData->layerAt(initLayer);
             TupFrame *frame = layer ? layer->frameAt(previousInitFrame) : nullptr;
             if (!frame) {
@@ -779,7 +794,16 @@ void ColoringTweener::updateMode(TupToolPlugin::Mode toolMode)
     mode = toolMode;
 
     if (mode == TupToolPlugin::Edit) {
-        if (currentTween) {
+        TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+        const QString selectedTweenId = configPanel
+                ? configPanel->getTweenIdFromList().trimmed()
+                : QString();
+        TupItemTweener *selectedTween = (sceneData && !selectedTweenId.isEmpty())
+                ? sceneData->tweenById(selectedTweenId)
+                : nullptr;
+
+        if (selectedTween && selectedTween->getType() == TupItemTweener::Coloring) {
+            currentTween = selectedTween;
             initScene = currentTween->getInitScene();
             initLayer = currentTween->getInitLayer();
             initFrame = currentTween->getInitFrame();
@@ -794,8 +818,9 @@ void ColoringTweener::updateMode(TupToolPlugin::Mode toolMode)
             }
 
             if (objects.isEmpty())
-                objects = scene->currentScene()->getItemsFromTweenId(currentTween->tweenId());
+                objects = sceneData->getItemsFromTweenId(selectedTweenId);
         } else {
+            currentTween = nullptr;
             #ifdef TUP_DEBUG
                 qDebug() << "[Color Tweener::updateMode()] - Current tween pointer is NULL!";
             #endif

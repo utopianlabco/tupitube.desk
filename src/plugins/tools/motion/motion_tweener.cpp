@@ -409,7 +409,9 @@ void MotionTweener::updateTweenPath()
         qDebug() << "[Motion Tweener::updateTweenPath()]";
     #endif
 
-    const QString preferredTweenId = currentTween ? currentTween->tweenId().trimmed() : currentTweenId;
+    QString preferredTweenId = currentTweenId;
+    if (preferredTweenId.isEmpty() && configPanel)
+        preferredTweenId = configPanel->getTweenIdFromList().trimmed();
     TupItemTweener *authoritativeTween = resolveMotionTween(preferredTweenId);
     if (!authoritativeTween) {
         #ifdef TUP_DEBUG

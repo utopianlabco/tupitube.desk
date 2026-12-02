@@ -361,8 +361,13 @@ void RotationTweener::updateScene(TupGraphicsScene *scene)
 
 void RotationTweener::setCurrentTween(const QString &tweenId)
 {
-    TupScene *sceneData = scene->currentScene();
-    currentTween = sceneData->tweenById(tweenId);
+    TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+    if (!sceneData || !configPanel) {
+        currentTween = nullptr;
+        return;
+    }
+
+    currentTween = sceneData->tweenById(tweenId.trimmed());
     if (currentTween && currentTween->getType() == TupItemTweener::Rotation)
         configPanel->setCurrentTween(currentTween);
     else
@@ -477,15 +482,28 @@ void RotationTweener::applyTween()
 
     QApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
 
+    TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+    if (!sceneData || !configPanel) {
+        QApplication::restoreOverrideCursor();
+        return;
+    }
+
     QString name = configPanel->currentTweenName();
     if (name.length() == 0) {
         TOsd::self()->display(TOsd::Error, tr("Tween name is missing!"));
+        QApplication::restoreOverrideCursor();
         return;
     }
 
     TupItemTweener *identityTween = nullptr;
-    if (mode == TupToolPlugin::Edit && currentTween)
-        identityTween = currentTween;
+    if (mode == TupToolPlugin::Edit) {
+        const QString selectedTweenId = configPanel->getTweenIdFromList().trimmed();
+        TupItemTweener *selectedTween = selectedTweenId.isEmpty()
+                ? nullptr
+                : sceneData->tweenById(selectedTweenId);
+        if (selectedTween && selectedTween->getType() == TupItemTweener::Rotation)
+            identityTween = selectedTween;
+    }
 
     const bool tweenAlreadyExists = identityTween != nullptr;
     const QString sourceTweenName = tweenAlreadyExists ? identityTween->getTweenName() : name;
@@ -604,7 +622,6 @@ void RotationTweener::applyTween()
 
         if (initFrame != previousInitFrame) {
             semanticRebase = true;
-            TupScene *sceneData = scene->currentScene();
             TupLayer *layer = sceneData->layerAt(previousInitLayer);
             TupFrame *sourceFrame = layer ? layer->frameAt(previousInitFrame) : nullptr;
             if (!sourceFrame) {
@@ -683,7 +700,6 @@ void RotationTweener::applyTween()
                         representativeObjectId);
             emit requested(&request);
         } else {
-            TupScene *sceneData = scene->currentScene();
             TupLayer *layer = sceneData->layerAt(initLayer);
             TupFrame *frame = layer ? layer->frameAt(previousInitFrame) : nullptr;
             if (!frame) {
@@ -785,7 +801,10 @@ void RotationTweener::removeTweenFromProject(const QString &tweenId)
         qDebug() << "[Rotation Tweener::removeTweenFromProject()] - name ->" << tweenId;
     #endif
 
-    TupScene *sceneData = scene->currentScene();
+    TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+    if (!sceneData)
+        return;
+
     TupItemTweener *tween = sceneData->tweenById(tweenId);
     if (!tween || tween->getType() != TupItemTweener::Rotation) {
         #ifdef TUP_DEBUG
@@ -912,6 +931,18 @@ void RotationTweener::addTarget()
         scene->addItem(target);
         target->resizeNode(realFactor);
     } else if (mode == TupToolPlugin::Edit) {
+        TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+        TupItemTweener *selectedTween = nullptr;
+        if (sceneData && configPanel) {
+            const QString selectedTweenId = configPanel->getTweenIdFromList().trimmed();
+            selectedTween = selectedTweenId.isEmpty()
+                    ? nullptr
+                    : sceneData->tweenById(selectedTweenId);
+        }
+        currentTween = (selectedTween && selectedTween->getType() == TupItemTweener::Rotation)
+                ? selectedTween
+                : nullptr;
+
         if (!objects.isEmpty()) {
             QGraphicsItem *item = objects.at(0);
             if (currentTween) {
@@ -945,6 +976,20 @@ void RotationTweener::updateMode(TupToolPlugin::Mode currentMode)
     if (mode == TupToolPlugin::Edit) {
         editMode = TupToolPlugin::Properties;
 
+        TupScene *sceneData = scene ? scene->currentScene() : nullptr;
+        if (!sceneData || !configPanel) {
+            currentTween = nullptr;
+            return;
+        }
+
+        const QString selectedTweenId = configPanel->getTweenIdFromList().trimmed();
+        TupItemTweener *selectedTween = selectedTweenId.isEmpty()
+                ? nullptr
+                : sceneData->tweenById(selectedTweenId);
+        currentTween = (selectedTween && selectedTween->getType() == TupItemTweener::Rotation)
+                ? selectedTween
+                : nullptr;
+
         if (currentTween) {
             initScene = currentTween->getInitScene();
             initLayer = currentTween->getInitLayer();
@@ -960,7 +1005,7 @@ void RotationTweener::updateMode(TupToolPlugin::Mode currentMode)
             }
 
             if (objects.isEmpty()) {
-                objects = scene->currentScene()->getItemsFromTweenId(currentTween->tweenId());
+                objects = sceneData->getItemsFromTweenId(currentTween->tweenId());
                 origin = currentTween->transformOriginPoint();
             }
         } else {

@@ -309,7 +309,7 @@ void RotationSettings::activeRangeForm(bool enable)
 }
 
 // Adding new Tween
-void RotationSettings::setParameters(const QString &name, int framesCount, int initFrame)
+void RotationSettings::setParameters(const QString &name, int framesCount, int startFrame)
 {
     #ifdef TUP_DEBUG
         qDebug() << "[Settings::setParameters()] - Adding new tween...";
@@ -333,7 +333,10 @@ void RotationSettings::setParameters(const QString &name, int framesCount, int i
     remove->setIcon(QPixmap(kAppProp->themeDir() + "icons/close.png"));
     remove->setToolTip(tr("Cancel Tween"));
 
-    initStartCombo(framesCount, initFrame);
+    // In Add mode, start frame follows the timeline context.
+    initFrame->setEnabled(false);
+
+    initStartCombo(framesCount, startFrame);
     stepsCounter = totalSteps();
     totalLabel->setText(tr("Frames Total") + ": " + QString::number(stepsCounter));
 }
@@ -419,6 +422,8 @@ void RotationSettings::setEditMode()
     mode = TupToolPlugin::Edit;
     input->setReadOnly(false);
     input->setFocusPolicy(Qt::StrongFocus);
+    // In Edit mode, users must be able to change the tween start frame.
+    initFrame->setEnabled(true);
     apply->setToolTip(tr("Update Tween"));
     remove->setIcon(QPixmap(kAppProp->themeDir() + "icons/close_properties.png"));
     remove->setToolTip(tr("Close Tween Properties"));

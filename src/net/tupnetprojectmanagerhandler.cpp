@@ -1289,8 +1289,11 @@ bool TupNetProjectManagerHandler::commandExecuted(TupProjectResponse *response)
         return true;
     } 
 
-    const bool undoOrRedo = response->getMode() == TupProjectResponse::Undo
-        || response->getMode() == TupProjectResponse::Redo;
+    // Authoritative external replays must never be re-forwarded as local
+    // Undo/Redo restore requests, otherwise peers process the change twice.
+    const bool undoOrRedo = !response->external()
+        && (response->getMode() == TupProjectResponse::Undo
+            || response->getMode() == TupProjectResponse::Redo);
 
     const bool editNodesUndoOrRedo = undoOrRedo
         && response->getPart() == TupProjectRequest::Item

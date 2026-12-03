@@ -371,6 +371,7 @@ void MotionSettings::applyTween()
 void MotionSettings::setEditMode()
 {
     mode = TupToolPlugin::Edit;
+    initSpinBox->setEnabled(true);
     input->setReadOnly(false);
     input->setFrame(true);
     input->setFocusPolicy(Qt::StrongFocus);

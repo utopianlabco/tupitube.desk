@@ -329,6 +329,7 @@ int ScaleSettings::totalSteps()
 void ScaleSettings::setEditMode()
 {
     mode = TupToolPlugin::Edit;
+    initFrameSpin->setEnabled(true);
     input->setReadOnly(false);
     input->setFocusPolicy(Qt::StrongFocus);
     apply->setToolTip(tr("Update Tween"));

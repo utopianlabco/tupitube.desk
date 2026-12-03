@@ -321,6 +321,7 @@ int ShearSettings::totalSteps()
 void ShearSettings::setEditMode()
 {
     mode = TupToolPlugin::Edit;
+    initFrameSpin->setEnabled(true);
     input->setReadOnly(false);
     input->setFocusPolicy(Qt::StrongFocus);
     apply->setToolTip(tr("Update Tween"));

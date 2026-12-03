@@ -281,6 +281,7 @@ void ColoringSettings::setParameters(const QString &name, int framesCount, int i
 {
     mode = TupToolPlugin::Add;
     input->setText(name);
+    this->initFrame->setEnabled(false);
 
     activatePropertiesMode(TupToolPlugin::Selection);
     apply->setToolTip(tr("Save Tween"));
@@ -371,6 +372,7 @@ int ColoringSettings::totalSteps()
 void ColoringSettings::setEditMode()
 {
     mode = TupToolPlugin::Edit;
+    initFrame->setEnabled(true);
     input->setReadOnly(false);
     input->setFocusPolicy(Qt::StrongFocus);
     apply->setToolTip(tr("Update Tween"));

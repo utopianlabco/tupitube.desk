@@ -1289,6 +1289,11 @@ bool TupNetProjectManagerHandler::commandExecuted(TupProjectResponse *response)
         return true;
     } 
 
+    // Authoritative external replay responses are already applied locally.
+    // They must not be re-routed through collaborative command submission.
+    if (response->external())
+        return true;
+
     // Authoritative external replays must never be re-forwarded as local
     // Undo/Redo restore requests, otherwise peers process the change twice.
     const bool undoOrRedo = !response->external()

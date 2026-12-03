@@ -49,6 +49,29 @@
 static int undoSequence = 0;
 static int redoSequence = 0;
 
+namespace {
+
+TupProjectResponse::Mode externalFrameRemoveSelectionMode(
+    const TupProjectResponse *response)
+{
+    if (!response
+            || !response->external()
+            || response->getPart() != TupProjectRequest::Frame
+            || response->originalAction() != TupProjectRequest::RemoveSelection) {
+        return TupProjectResponse::None;
+    }
+
+    const QByteArray modeHint = response->getData().trimmed().toLower();
+    if (modeHint == QByteArrayLiteral("undo"))
+        return TupProjectResponse::Undo;
+    if (modeHint == QByteArrayLiteral("redo"))
+        return TupProjectResponse::Redo;
+
+    return TupProjectResponse::None;
+}
+
+}
+
 TupProjectCommand::TupProjectCommand(TupCommandExecutor *exec, const TupProjectRequest *request)
     : QUndoCommand(),
       executor(exec),
@@ -273,7 +296,11 @@ void TupProjectCommand::redo()
     if (executed)
         response->setMode(TupProjectResponse::Redo);
     else {
-        response->setMode(TupProjectResponse::Do);
+        const TupProjectResponse::Mode externalMode =
+            externalFrameRemoveSelectionMode(response);
+        response->setMode(externalMode == TupProjectResponse::None
+            ? TupProjectResponse::Do
+            : externalMode);
         executed = true;
     }
 

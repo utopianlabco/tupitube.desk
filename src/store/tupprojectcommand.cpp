@@ -51,13 +51,17 @@ static int redoSequence = 0;
 
 namespace {
 
-TupProjectResponse::Mode externalFrameRemoveSelectionMode(
+TupProjectResponse::Mode externalFrameReplayMode(
     const TupProjectResponse *response)
 {
     if (!response
             || !response->external()
-            || response->getPart() != TupProjectRequest::Frame
-            || response->originalAction() != TupProjectRequest::RemoveSelection) {
+            || response->getPart() != TupProjectRequest::Frame) {
+        return TupProjectResponse::None;
+    }
+
+    if (response->originalAction() != TupProjectRequest::RemoveSelection
+            && response->originalAction() != TupProjectRequest::Reset) {
         return TupProjectResponse::None;
     }
 
@@ -297,7 +301,7 @@ void TupProjectCommand::redo()
         response->setMode(TupProjectResponse::Redo);
     else {
         const TupProjectResponse::Mode externalMode =
-            externalFrameRemoveSelectionMode(response);
+            externalFrameReplayMode(response);
         response->setMode(externalMode == TupProjectResponse::None
             ? TupProjectResponse::Do
             : externalMode);

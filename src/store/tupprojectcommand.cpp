@@ -54,16 +54,20 @@ namespace {
 TupProjectResponse::Mode externalFrameReplayMode(
     const TupProjectResponse *response)
 {
-    if (!response
-            || !response->external()
-            || response->getPart() != TupProjectRequest::Frame) {
+    if (!response || response->getPart() != TupProjectRequest::Frame)
         return TupProjectResponse::None;
-    }
 
     if (response->originalAction() != TupProjectRequest::RemoveSelection
             && response->originalAction() != TupProjectRequest::Reset) {
         return TupProjectResponse::None;
     }
+
+    // For Reset and RemoveSelection the data field carries an "undo"/"redo"
+    // mode hint.  This hint must be honoured both for external replays (client
+    // B) and for the originating client's server submission (non-external), so
+    // the external() guard is intentionally absent here.
+    if (!response->external() && response->getData().trimmed().isEmpty())
+        return TupProjectResponse::None;
 
     const QByteArray modeHint = response->getData().trimmed().toLower();
     if (modeHint == QByteArrayLiteral("undo"))

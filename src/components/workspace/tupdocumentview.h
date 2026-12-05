@@ -285,6 +285,7 @@ class Q_DECL_EXPORT TupDocumentView: public QMainWindow
         bool fullScreenOn;
         bool rasterWindowOn;
         bool isNetworked;
+        bool suppressCollaborativeBgColorRequest = false;
         QStringList onLineUsers;
 
         TAction *pencilAction = nullptr;

@@ -65,6 +65,7 @@
 #include <QDir>
 #include <QMetaObject>
 #include <QApplication>
+#include <QScopedValueRollback>
 #include <QToolBar>
 #include <QPixmap>
 #include <QGridLayout>
@@ -1224,6 +1225,9 @@ bool TupDocumentView::handleProjectResponse(TupProjectResponse *response)
         qDebug() << "[TupDocumentView::handleProjectResponse()]";
     #endif
 
+    QScopedValueRollback<bool> bgColorReplayGuard(
+        suppressCollaborativeBgColorRequest, true);
+
     if (TupFrameResponse *frameResponse = static_cast<TupFrameResponse *>(response)) {
         switch (frameResponse->getAction()) {
             case TupProjectRequest::Add:
@@ -2001,6 +2005,9 @@ void TupDocumentView::updateBgColor(const QColor color)
        paintArea->setBgColor(color);
        emit bgColorChanged(color);
    } else {
+       if (suppressCollaborativeBgColorRequest)
+           return;
+
        const int sceneIndex = currentSceneIndex();
        TupScene *scene = project ? project->sceneAt(sceneIndex) : nullptr;
 

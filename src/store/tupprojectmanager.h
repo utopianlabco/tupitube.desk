@@ -87,6 +87,7 @@ class TUPITUBE_EXPORT TupProjectManager : public QObject
         int framesCount(int sceneIndex);
         void setSceneBgColor(int sceneIndex, const QColor &bgColor);
         QColor getSceneBgColor(int sceneIndex);
+        bool isUndoRedoInProgress() const;
 
     public slots:
         void setModificationStatus(bool changed);
@@ -138,6 +139,7 @@ class TUPITUBE_EXPORT TupProjectManager : public QObject
         int layerIndex;
         int frameIndex;
         bool isNetworked;
+        bool undoRedoInProgress;
         bool macroInProgress;
         QString pendingConvertRestoreCommandId;
         QString pendingEditNodesRestoreCommandId;

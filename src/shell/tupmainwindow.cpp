@@ -1768,6 +1768,14 @@ void TupMainWindow::createPaintCommand(const TupPaintAreaEvent *event)
         return;
     }
 
+    if (isNetworked && m_projectManager
+        && m_projectManager->isUndoRedoInProgress()) {
+#ifdef TUP_DEBUG
+    qWarning() << "[TupMainWindow::createPaintCommand()] Ignoring paint mutation during undo/redo replay.";
+#endif
+    return;
+    }
+
     #ifdef TUP_DEBUG
         qDebug() << "[TupMainWindow::createPaintCommand()]";
     #endif

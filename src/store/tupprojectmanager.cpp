@@ -49,6 +49,8 @@
 #include "talgorithm.h"
 #include "tosd.h"
 
+#include <QScopedValueRollback>
+
 // This class handles the current animation project 
 
 TupProjectManager::TupProjectManager(QObject *parent) : QObject(parent)
@@ -60,6 +62,7 @@ TupProjectManager::TupProjectManager(QObject *parent) : QObject(parent)
     modified = false;
     localNonUndoableModified = false;
     handler = nullptr;
+    undoRedoInProgress = false;
     macroInProgress = false;
     pendingConvertRestoreCommandId.clear();
     pendingRebaseTweenRestoreCommandId.clear();
@@ -533,6 +536,8 @@ void TupProjectManager::undo()
     if (!undoStack || undoStack->count() == 0)
         return;
 
+    QScopedValueRollback<bool> undoRedoGuard(undoRedoInProgress, true);
+
     if (isNetworked && (!pendingConvertRestoreCommandId.isEmpty()
             || !pendingEditNodesRestoreCommandId.isEmpty()
             || !pendingTransformRestoreCommandId.isEmpty()
@@ -673,6 +678,8 @@ void TupProjectManager::redo()
 {
     if (!undoStack || undoStack->count() == 0)
         return;
+
+    QScopedValueRollback<bool> undoRedoGuard(undoRedoInProgress, true);
 
     if (isNetworked && (!pendingConvertRestoreCommandId.isEmpty()
             || !pendingEditNodesRestoreCommandId.isEmpty()
@@ -1194,4 +1201,9 @@ void TupProjectManager::setSceneBgColor(int sceneIndex, const QColor &bgColor)
 QColor TupProjectManager::getSceneBgColor(int sceneIndex)
 {
     return project->getSceneBgColor(sceneIndex);
+}
+
+bool TupProjectManager::isUndoRedoInProgress() const
+{
+    return undoRedoInProgress;
 }

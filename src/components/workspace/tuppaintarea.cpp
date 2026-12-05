@@ -576,7 +576,11 @@ void TupPaintArea::sceneResponse(TupSceneResponse *event)
               {
                   QString colorName = event->getArg().toString();
                   QColor color(colorName);
-                  setBgColor(color);
+                                    // A background color update can target a scene different from
+                                    // the one currently shown in this canvas. Repainting here
+                                    // must be limited to the active scene to avoid visual drift.
+                                    if (sceneIndex == guiScene->currentSceneIndex())
+                                            setBgColor(color);
               }
             break;
             default: 

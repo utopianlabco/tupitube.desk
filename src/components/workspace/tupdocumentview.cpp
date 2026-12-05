@@ -2001,8 +2001,20 @@ void TupDocumentView::updateBgColor(const QColor color)
        paintArea->setBgColor(color);
        emit bgColorChanged(color);
    } else {
-       TupProjectRequest event = TupRequestBuilder::createSceneRequest(currentSceneIndex(), TupProjectRequest::BgColor,
-                                                                       color.name());
+       const int sceneIndex = currentSceneIndex();
+       TupScene *scene = project ? project->sceneAt(sceneIndex) : nullptr;
+
+       // Collaborative undo/redo replay can update the color widgets while the
+       // command stack is advancing. If the scene already has this color,
+       // emitting another BgColor request would create a re-entrant stack write.
+       if (scene && scene->getBgColor() == color) {
+           paintArea->setBgColor(color);
+           emit bgColorChanged(color);
+           return;
+       }
+
+       TupProjectRequest event = TupRequestBuilder::createSceneRequest(
+           sceneIndex, TupProjectRequest::BgColor, color.name());
        emit requestTriggered(&event);
    }
 }

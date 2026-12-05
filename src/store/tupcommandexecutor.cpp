@@ -387,8 +387,28 @@ bool TupCommandExecutor::resetScene(TupSceneResponse *response)
 void TupCommandExecutor::setBgColor(TupSceneResponse *response)
 {
     int index = response->getSceneIndex();
-    QString colorName = response->getArg().toString();
-    project->setSceneBgColor(index, QColor(colorName));
+
+    if (response->getMode() == TupProjectResponse::Undo) {
+        const QString oldColorName = response->getState();
+        project->setSceneBgColor(index, QColor(oldColorName));
+
+        // Swap arg/state so Redo can restore the forward color.
+        response->setState(response->getArg().toString());
+        response->setArg(oldColorName);
+    } else if (response->getMode() == TupProjectResponse::Redo) {
+        const QString newColorName = response->getState();
+        project->setSceneBgColor(index, QColor(newColorName));
+
+        // Swap back for the next Undo step.
+        response->setState(response->getArg().toString());
+        response->setArg(newColorName);
+    } else { // Do Mode
+        const QString newColorName = response->getArg().toString();
+        const QString oldColorName = project->getSceneBgColor(index).name();
+
+        response->setState(oldColorName);
+        project->setSceneBgColor(index, QColor(newColorName));
+    }
 
     emit responsed(response);
 }

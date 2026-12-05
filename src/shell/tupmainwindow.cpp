@@ -1789,6 +1789,19 @@ void TupMainWindow::createPaintCommand(const TupPaintAreaEvent *event)
 
     TupPaintAreaCommand *command = animationTab->createPaintCommand(event);
     if (command) { 
+        if (isNetworked && event->getAction() == TupPaintAreaEvent::ChangeBgColor) {
+            // In collaborative mode, background color mutations are
+            // authoritative project commands. Keeping these UI paint commands
+            // in the local undo stack can re-enter stack traversal paths.
+            command->redo();
+            delete command;
+
+            QColor color = qvariant_cast<QColor>(event->getData());
+            int sceneIndex = animationTab->currentSceneIndex();
+            m_projectManager->setSceneBgColor(sceneIndex, color);
+            return;
+        }
+
         // SQA: Implement Undo procedure for "Color" actions 
         // SQA: Refactor pointer cast
         m_projectManager->createCommand((TupProjectCommand *) command);

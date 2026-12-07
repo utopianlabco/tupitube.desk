@@ -57,14 +57,15 @@ bool TupCommandExecutor::createSymbol(TupLibraryResponse *response)
             return true;
         }
     } else {
-        if (response->getMode() == TupProjectResponse::Do) {
+        // For library symbols, undo is already represented by action inversion
+        // (Add <-> Remove). Redo must execute the same create path as Do.
+        if (response->getMode() == TupProjectResponse::Do
+                || response->getMode() == TupProjectResponse::Redo) {
             if (project->createSymbol(response->symbolType(), id, response->getData(),
                                       response->getParent())) {
                 emit responsed(response);
                 return true;
             } 
-        } else {
-            // SQA: Undo/Redo actions must be implemented here 
         }
     }
 

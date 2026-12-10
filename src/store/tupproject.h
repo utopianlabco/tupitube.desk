@@ -119,6 +119,8 @@ class TUPITUBE_EXPORT TupProject : public QObject, public TupAbstractSerializabl
         bool removeSymbol(const QString &name, TupLibraryObject::ObjectType type);
         bool addFolder(const QString &name);
         bool removeFolder(const QString &name);
+        bool renameFolder(const QString &oldName, const QString &newName);
+        bool moveObject(const QString &id, const QString &targetFolder);
 
         bool insertSymbolIntoFrame(TupProject::Mode spaceMode, const QString &name, int scene, int layer, int frame,
                                    const QString &objectId = QString());

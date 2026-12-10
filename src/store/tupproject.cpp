@@ -750,6 +750,26 @@ bool TupProject::removeFolder(const QString &name)
     return library->removeFolder(name);
 }
 
+bool TupProject::renameFolder(const QString &oldName, const QString &newName)
+{
+    #ifdef TUP_DEBUG
+        qDebug() << "[TupProject::renameFolder()]";
+    #endif
+
+    return library->renameFolder(oldName, newName);
+}
+
+bool TupProject::moveObject(const QString &id, const QString &targetFolder)
+{
+    #ifdef TUP_DEBUG
+        qDebug() << "[TupProject::moveObject()] - id ->" << id << "targetFolder ->" << targetFolder;
+    #endif
+
+    if (targetFolder.isEmpty())
+        return library->moveObjectToRoot(id);
+    return library->moveObject(id, targetFolder);
+}
+
 bool TupProject::removeSound(const QString &name)
 {
     #ifdef TUP_DEBUG

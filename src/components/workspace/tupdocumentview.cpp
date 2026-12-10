@@ -2610,22 +2610,9 @@ void TupDocumentView::insertPictureInFrame(int id, const QString path)
     QString key = fileInfo.fileName().toLower();
 
     if (imgFile.open(QIODevice::ReadOnly)) {
-        if (id > 1) {
-            int layerIndex = paintArea->currentLayerIndex();
-            int frameIndex = paintArea->currentFrameIndex() + 1;
-
-            TupProjectRequest request = TupRequestBuilder::createFrameRequest(paintArea->currentSceneIndex(), layerIndex,
-                                                                              frameIndex, TupProjectRequest::Add, tr("Frame"));
-            emit requestTriggered(&request);
-
-            QString selection = QString::number(layerIndex) + "," + QString::number(layerIndex) + ","
-                                + QString::number(frameIndex) + "," + QString::number(frameIndex);
-
-            request = TupRequestBuilder::createFrameRequest(paintArea->currentSceneIndex(),
-                                                            layerIndex, frameIndex,
-                                                            TupProjectRequest::Select, selection);
-            emit requestTriggered(&request);
-        } 
+        int sceneIndex = paintArea->currentSceneIndex();
+        int layerIndex = paintArea->currentLayerIndex();
+        int targetFrameIndex = paintArea->currentFrameIndex();
 
         QByteArray data = imgFile.readAll();
         imgFile.close();
@@ -2642,10 +2629,30 @@ void TupDocumentView::insertPictureInFrame(int id, const QString path)
         }
 
         TupProjectRequest request = TupRequestBuilder::createLibraryRequest(TupProjectRequest::Add, key,
-                                                                            TupLibraryObject::Image, project->spaceContext(), data, QString(),
-                                                                            paintArea->currentSceneIndex(), paintArea->currentLayerIndex(),
-                                                                            paintArea->currentFrameIndex());
+                                                                            TupLibraryObject::Image, TupProject::FRAMES_MODE, data, QString(),
+                                                                            sceneIndex, layerIndex,
+                                                                            targetFrameIndex);
         emit requestTriggered(&request);
+
+        // Keep insertion ordered after import for collaborative consistency.
+        TupProjectRequest insertRequest = TupRequestBuilder::createLibraryRequest(
+            TupProjectRequest::InsertSymbolIntoFrame, key, TupLibraryObject::Image,
+            TupProject::FRAMES_MODE, QByteArray(), QString(), sceneIndex, layerIndex,
+            targetFrameIndex, QString(), request.getCommandId());
+        emit requestTriggered(&insertRequest);
+
+        const int nextFrameIndex = targetFrameIndex + 1;
+        TupProjectRequest nextFrameRequest = TupRequestBuilder::createFrameRequest(
+            sceneIndex, layerIndex, nextFrameIndex, TupProjectRequest::Add, tr("Frame"),
+            QByteArray(), QString(), insertRequest.getCommandId());
+        emit requestTriggered(&nextFrameRequest);
+
+        QString selection = QString::number(layerIndex) + "," + QString::number(layerIndex) + ","
+                            + QString::number(nextFrameIndex) + "," + QString::number(nextFrameIndex);
+        TupProjectRequest selectNextRequest = TupRequestBuilder::createFrameRequest(
+            sceneIndex, layerIndex, nextFrameIndex, TupProjectRequest::Select, selection,
+            QByteArray(), QString(), nextFrameRequest.getCommandId());
+        emit requestTriggered(&selectNextRequest);
 
         photoCounter = id + 1;
     }

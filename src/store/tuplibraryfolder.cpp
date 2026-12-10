@@ -546,7 +546,9 @@ bool TupLibraryFolder::renameFolder(const QString &oldId, const QString &newId)
     TupLibraryFolder *folder = getFolder(oldId);
 
     if (folder) {
-        folders[oldId]->setId(newId);
+        folder->setId(newId);
+        folders.remove(oldId);
+        folders.insert(newId, folder);
         return true;
     } 
 

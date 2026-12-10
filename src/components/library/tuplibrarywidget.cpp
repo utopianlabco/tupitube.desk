@@ -45,12 +45,41 @@
 #include "tapptheme.h"
 #include "tupcommandcoordinator.h"
 
+#include <QFile>
+
 #define RETURN_IF_NOT_LIBRARY if (!library) return;
 
 namespace {
 
 const char kCurrentLibraryItemIdProperty[] = "tupCurrentLibraryItemId";
 const char kLastEditedLibraryItemIdProperty[] = "tupLastEditedLibraryItemId";
+
+QByteArray libraryRemovePayload(TupLibrary *library,
+                                const QString &objectKey,
+                                TupLibraryObject::ObjectType type)
+{
+    if (!library || objectKey.trimmed().isEmpty()
+            || type == TupLibraryObject::Folder) {
+        return QByteArray();
+    }
+
+    TupLibraryObject *object = library->getObject(objectKey);
+    if (!object)
+        return QByteArray();
+
+    const QString path = object->getDataPath();
+    if (!path.trimmed().isEmpty()) {
+        QFile file(path);
+        if (file.open(QIODevice::ReadOnly))
+            return file.readAll();
+    }
+
+    // Fallback for symbols already loaded in memory when path is unavailable.
+    if (type == TupLibraryObject::Svg)
+        return object->getData().toString().toUtf8();
+
+    return QByteArray();
+}
 
 QTreeWidgetItem *findLibraryTreeItemById(TupItemManager *tree,
                                          const QString &objectId)
@@ -67,6 +96,32 @@ QTreeWidgetItem *findLibraryTreeItemById(TupItemManager *tree,
     }
 
     return nullptr;
+}
+
+void moveLibraryTreeItemToParent(TupItemManager *tree,
+                                 QTreeWidgetItem *item,
+                                 QTreeWidgetItem *targetParent)
+{
+    if (!tree || !item)
+        return;
+
+    if (item->parent() == targetParent)
+        return;
+
+    if (QTreeWidgetItem *oldParent = item->parent()) {
+        const int row = oldParent->indexOfChild(item);
+        if (row >= 0)
+            oldParent->takeChild(row);
+    } else {
+        const int row = tree->indexOfTopLevelItem(item);
+        if (row >= 0)
+            tree->takeTopLevelItem(row);
+    }
+
+    if (targetParent)
+        targetParent->addChild(item);
+    else
+        tree->addTopLevelItem(item);
 }
 
 } // namespace
@@ -413,8 +468,11 @@ void TupLibraryWidget::updateItemEditionState()
 
 void TupLibraryWidget::activeRefresh(QTreeWidgetItem *item)
 {
+    Q_UNUSED(item)
+    // Set the flag so refreshItem() knows this is a new folder creation.
+    // The actual request is deferred until the user commits the name by
+    // pressing Enter, which fires itemChanged -> refreshItem().
     mkdir = true;
-    refreshItem(item);
 }
 
 void TupLibraryWidget::previewItem(QTreeWidgetItem *item)
@@ -614,7 +672,13 @@ void TupLibraryWidget::removeCurrentItem()
             }
         }
 
-        TupProjectRequest request = TupRequestBuilder::createLibraryRequest(TupProjectRequest::Remove, objectKey, type);
+        const QByteArray removeData = libraryRemovePayload(library, objectKey, type);
+        TupProjectRequest request = TupRequestBuilder::createLibraryRequest(
+            TupProjectRequest::Remove,
+            objectKey,
+            type,
+            TupProject::FRAMES_MODE,
+            removeData);
         emit requestTriggered(&request);
     }
 }
@@ -625,8 +689,16 @@ void TupLibraryWidget::removeSoundItem(const QString &soundKey)
         qDebug() << "[TupLibraryWidget::removeSoundItem()] - soundKey ->" << soundKey;
     #endif
 
-    TupProjectRequest request = TupRequestBuilder::createLibraryRequest(TupProjectRequest::Remove,
-                                                                        soundKey, TupLibraryObject::Audio);
+    const QByteArray removeData = libraryRemovePayload(
+        library,
+        soundKey,
+        TupLibraryObject::Audio);
+    TupProjectRequest request = TupRequestBuilder::createLibraryRequest(
+        TupProjectRequest::Remove,
+        soundKey,
+        TupLibraryObject::Audio,
+        TupProject::FRAMES_MODE,
+        removeData);
     emit requestTriggered(&request);
 }
 
@@ -2047,6 +2119,9 @@ void TupLibraryWidget::libraryResponse(TupLibraryResponse *response)
         case TupProjectRequest::Add:
           {
              if (response->symbolType() == TupLibraryObject::Folder) {
+                 if (libraryTree->getFolder(response->getArg().toString()))
+                     return;
+
                  libraryTree->createFolder(response->getArg().toString());
                  return;
              }
@@ -2066,11 +2141,22 @@ void TupLibraryWidget::libraryResponse(TupLibraryResponse *response)
              if (index < 0)
                  extension = "TOBJ";
 
-             QTreeWidgetItem *item;
-             if (folderName.length() > 0 && folderName.compare("library") != 0)
-                 item = new QTreeWidgetItem(libraryTree->getFolder(folderName));
-             else
-                 item = new QTreeWidgetItem(libraryTree);
+             QTreeWidgetItem *targetParent = nullptr;
+             if (folderName.length() > 0 && folderName.compare("library") != 0) {
+                 targetParent = libraryTree->getFolder(folderName);
+                 if (!targetParent) {
+                     libraryTree->createFolder(folderName);
+                     targetParent = libraryTree->getFolder(folderName);
+                 }
+             }
+
+             QTreeWidgetItem *item = findLibraryTreeItemById(libraryTree, id);
+             if (!item) {
+                 item = targetParent ? new QTreeWidgetItem(targetParent)
+                                     : new QTreeWidgetItem(libraryTree);
+             } else {
+                 moveLibraryTreeItemToParent(libraryTree, item, targetParent);
+             }
 
              item->setText(1, name);
              item->setText(2, extension);
@@ -2198,6 +2284,45 @@ void TupLibraryWidget::libraryResponse(TupLibraryResponse *response)
              }
           }
         break;
+                case TupProjectRequest::Move:
+                    {
+                         if (response->symbolType() == TupLibraryObject::Folder) {
+                                 const QString oldName = response->getArg().toString();
+                                 const QString newName = response->getParent();
+
+                                 if (!oldName.isEmpty() && !newName.isEmpty() && oldName != newName) {
+                                         QTreeWidgetItem *folderItem = libraryTree->getFolder(oldName);
+                                         if (folderItem) {
+                                                 // Block itemChanged signal to prevent refreshItem()
+                                                 // from firing when we update the label in-place.
+                                                 libraryTree->blockSignals(true);
+                                                 folderItem->setText(1, newName);
+                                                 libraryTree->blockSignals(false);
+                                         }
+                                 }
+                         } else {
+                                 // Move library object to a different folder (or to root).
+                                 // dropEvent() already updated the tree for the originating client,
+                                 // so only reparent the item when the response is from another client.
+                                 if (!response->external())
+                                     break;
+
+                                 const QString key = response->getArg().toString();
+                                 const QString targetFolder = response->getParent();
+
+                                 QTreeWidgetItem *item = findLibraryTreeItemById(libraryTree, key);
+                                 if (item) {
+                                         QTreeWidgetItem *targetParent = targetFolder.isEmpty()
+                                             ? nullptr
+                                             : libraryTree->getFolder(targetFolder);
+
+                                         libraryTree->blockSignals(true);
+                                         moveLibraryTreeItemToParent(libraryTree, item, targetParent);
+                                         libraryTree->blockSignals(false);
+                                 }
+                         }
+                    }
+                break;
         case TupProjectRequest::InsertSymbolIntoFrame:
           {
              #ifdef TUP_DEBUG
@@ -2382,8 +2507,16 @@ void TupLibraryWidget::refreshItem(QTreeWidgetItem *item)
 
         item->setText(1, tag);
 
-        TupLibraryFolder *folder = new TupLibraryFolder(tag, project);
-        library->addFolder(folder);
+        if (isNetworked) {
+            TupProjectRequest request = TupRequestBuilder::createLibraryRequest(
+                TupProjectRequest::Add,
+                tag,
+                TupLibraryObject::Folder);
+            emit requestTriggered(&request);
+        } else {
+            TupLibraryFolder *folder = new TupLibraryFolder(tag, project);
+            library->addFolder(folder);
+        }
 
         QGraphicsTextItem *msg = new QGraphicsTextItem(tr("Directory"));
         display->render(false, static_cast<QGraphicsItem *>(msg));
@@ -2417,13 +2550,34 @@ void TupLibraryWidget::refreshItem(QTreeWidgetItem *item)
             }
 
             if (!library->folderExists(tag)) {
-                // rename directory here!
-                if (library->folderExists(oldId)) {
-                    bool renamed = library->renameFolder(oldId, tag);
-                    if (renamed)
-                        item->setText(1, tag);
+                if (isNetworked) {
+                    TupProjectRequest request = TupRequestBuilder::createLibraryRequest(
+                        TupProjectRequest::Move,
+                        oldId,
+                        TupLibraryObject::Folder,
+                        TupProject::FRAMES_MODE,
+                        QByteArray(),
+                        tag);
+
+                    // Clear rename state before emitting the request because the
+                    // request execution may synchronously trigger responses that
+                    // update the same tree item and re-enter refreshItem().
+                    renaming = false;
+
+                    // Keep the old label until the authoritative response arrives.
+                    item->setText(1, oldId);
+                    emit requestTriggered(&request);
+                    oldId.clear();
+                    return;
+                } else {
+                    // Local rename path.
+                    if (library->folderExists(oldId)) {
+                        bool renamed = library->renameFolder(oldId, tag);
+                        if (renamed)
+                            item->setText(1, tag);
+                    }
                 }
-            } 
+            }
         } else {
             // Renaming item
             if (oldId.length() == 0)
@@ -2466,6 +2620,23 @@ void TupLibraryWidget::updateLibrary(QString file, QString folder)
         qDebug() << "[TupLibraryWidget::updateLibrary()] - folder ->" << folder;
         qDebug() << "[TupLibraryWidget::updateLibrary()] - file ->" << file;
     #endif
+
+    if (isNetworked) {
+        TupLibraryObject *object = library->getObject(file);
+        TupLibraryObject::ObjectType type = object
+            ? object->getObjectType()
+            : TupLibraryObject::Image;
+
+        TupProjectRequest request = TupRequestBuilder::createLibraryRequest(
+            TupProjectRequest::Move,
+            file,
+            type,
+            TupProject::FRAMES_MODE,
+            QByteArray(),
+            folder);
+        emit requestTriggered(&request);
+        return;
+    }
 
     if (folder.length() > 0)
         library->moveObject(file, folder);

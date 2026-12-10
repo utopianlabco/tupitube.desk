@@ -118,6 +118,8 @@ class TUPITUBE_EXPORT TupCommandExecutor : public QObject
         
         bool createSymbol(TupLibraryResponse *response);
         bool removeSymbol(TupLibraryResponse *response);
+        bool renameSymbol(TupLibraryResponse *response);
+        bool moveSymbol(TupLibraryResponse *response);
         bool insertSymbolIntoFrame(TupLibraryResponse *response);
         bool removeSymbolFromFrame(TupLibraryResponse *response);
         

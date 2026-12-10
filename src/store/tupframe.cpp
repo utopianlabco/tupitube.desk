@@ -1801,18 +1801,12 @@ TupSvgItem *TupFrame::createSvgItem(QPointF coords, const QString &xml, bool loa
             item->setSymbolName(id);
             QDomElement prop = root.firstChild().toElement();
 
-            QTransform transform;
-            TupSvg2Qt::svgmatrix2qtmatrix(prop.attribute("transform"), transform);
-            item->setTransform(transform);
-            item->setEnabled(prop.attribute("pos") != "0"); // default true
-            item->setFlags(QGraphicsItem::GraphicsItemFlags(prop.attribute("flags").toInt()));
-            item->setData(TupGraphicObject::Rotate, prop.attribute("rotation").toInt());
-            double sx = prop.attribute("scale_x").toDouble();
-            item->setData(TupGraphicObject::ScaleX, sx);
-            double sy = prop.attribute("scale_y").toDouble();
-            item->setData(TupGraphicObject::ScaleY, sy);
+            // Prefer SVG embedded properties (including pos) and fallback to
+            // request coords only when pos is absent.
+            TupSerializer::loadProperties(item, prop);
+            if (!prop.hasAttribute("pos") || prop.attribute("pos").trimmed().isEmpty())
+                item->moveBy(coords.x(), coords.y());
 
-            item->moveBy(coords.x(), coords.y()); 
             addSvgItem(id, item);
             if (loaded)
                 TupProjectLoader::createItem(parentScene()->objectIndex(), parentLayer()->objectIndex(), index(),

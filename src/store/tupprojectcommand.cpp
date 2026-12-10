@@ -885,15 +885,22 @@ QString TupProjectCommand::eventType() const
             }
             break;
 
-        case TupProjectRequest::Library:
+        case TupProjectRequest::Library: {
+            const TupLibraryResponse *libRes =
+                static_cast<const TupLibraryResponse *>(response);
             switch (response->getAction()) {
                 case TupProjectRequest::Add: return QStringLiteral("library.object-imported");
                 case TupProjectRequest::Remove: return QStringLiteral("library.object-removed");
+                case TupProjectRequest::Move:
+                    if (libRes->symbolType() == TupLibraryObject::Folder)
+                        return QStringLiteral("library.folder-renamed");
+                    return QStringLiteral("library.object-moved");
                 case TupProjectRequest::InsertSymbolIntoFrame: return QStringLiteral("frame.symbol-inserted");
                 case TupProjectRequest::RemoveSymbolFromFrame: return QStringLiteral("frame.symbol-removed");
                 default: break;
             }
             break;
+        }
 
         default:
             break;
@@ -1333,6 +1340,14 @@ bool TupProjectCommand::libraryCommand()
                  return executeOperation([&]() { return executor->createSymbol(res); });
             }
             break;
+
+              case TupProjectRequest::Move:
+              {
+                  if (res->symbolType() == TupLibraryObject::Folder)
+                      return executeOperation([&]() { return executor->renameSymbol(res); });
+                  return executeOperation([&]() { return executor->moveSymbol(res); });
+              }
+              break;
 
             case TupProjectRequest::Remove:
             {

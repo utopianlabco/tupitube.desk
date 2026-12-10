@@ -57,15 +57,13 @@ bool TupCommandExecutor::createSymbol(TupLibraryResponse *response)
             return true;
         }
     } else {
-        // For library symbols, undo is already represented by action inversion
-        // (Add <-> Remove). Redo must execute the same create path as Do.
-        if (response->getMode() == TupProjectResponse::Do
-                || response->getMode() == TupProjectResponse::Redo) {
-            if (project->createSymbol(response->symbolType(), id, response->getData(),
-                                      response->getParent())) {
-                emit responsed(response);
-                return true;
-            } 
+        // For library symbols, action inversion already resolves Add/Remove
+        // semantics for undo/redo. Creation must therefore execute in any
+        // replay mode when the resolved action is Add.
+        if (project->createSymbol(response->symbolType(), id, response->getData(),
+                                  response->getParent())) {
+            emit responsed(response);
+            return true;
         }
     }
 
@@ -100,6 +98,50 @@ bool TupCommandExecutor::removeSymbol(TupLibraryResponse *response)
                 return true;
             }
         }
+    }
+
+    return false;
+}
+
+bool TupCommandExecutor::renameSymbol(TupLibraryResponse *response)
+{
+    const QString oldId = response->getArg().toString();
+    const QString newId = response->getParent();
+
+    #ifdef TUP_DEBUG
+        qDebug() << "[TupCommandExecutor::renameSymbol()]";
+        qDebug() << "*** Renaming object ->" << oldId << "to" << newId;
+    #endif
+
+    if (oldId.trimmed().isEmpty() || newId.trimmed().isEmpty())
+        return false;
+
+    if (response->symbolType() == TupLibraryObject::Folder) {
+        if (project->renameFolder(oldId, newId)) {
+            emit responsed(response);
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool TupCommandExecutor::moveSymbol(TupLibraryResponse *response)
+{
+    const QString id = response->getArg().toString();
+    const QString targetFolder = response->getParent();
+
+    #ifdef TUP_DEBUG
+        qDebug() << "[TupCommandExecutor::moveSymbol()] - id ->" << id
+                 << "targetFolder ->" << targetFolder;
+    #endif
+
+    if (id.trimmed().isEmpty())
+        return false;
+
+    if (project->moveObject(id, targetFolder)) {
+        emit responsed(response);
+        return true;
     }
 
     return false;

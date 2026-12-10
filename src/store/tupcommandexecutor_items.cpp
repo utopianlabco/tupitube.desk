@@ -42,6 +42,7 @@
 #include "tupitemconverter.h"
 #include "tuptweenservice.h"
 #include "tupsvg2qt.h"
+#include "tupsvgitem.h"
 
 #include "tupprojectrequest.h"
 #include "tuprequestbuilder.h"
@@ -104,6 +105,20 @@ namespace
         return document.setContent(xml)
             && document.documentElement().tagName() == QStringLiteral("object");
     }
+
+    QString svgSnapshotXml(const TupSvgItem *svg)
+    {
+        if (!svg)
+            return QString();
+
+        QDomDocument document;
+        const QDomElement root = svg->toXml(document);
+        if (root.isNull())
+            return QString();
+
+        document.appendChild(root);
+        return document.toString(0).trimmed();
+    }
 }
 
 bool TupCommandExecutor::createItem(TupItemResponse *response)
@@ -159,8 +174,11 @@ bool TupCommandExecutor::createItem(TupItemResponse *response)
                         if (response->getMode() == TupProjectResponse::Do) {
                             TupSvgItem *svg = frame->createSvgItem(point, xml);
                             if (svg) {
-                                // Creation/paste is a new instance, not a restoration.
-                                svg->setObjectId(response->getCommandId());
+                                const QString requestedObjectId = response->getObjectId().trimmed();
+                                svg->setObjectId(requestedObjectId.isEmpty()
+                                    ? response->getCommandId()
+                                    : requestedObjectId);
+                                response->setObjectId(svg->objectId());
                                 response->setItemIndex(frame->svgItemsCount()-1);
                             } else {                            
                                 #ifdef TUP_DEBUG
@@ -266,8 +284,11 @@ bool TupCommandExecutor::createItem(TupItemResponse *response)
                         if (response->getMode() == TupProjectResponse::Do) {
                             TupSvgItem *svg = frame->createSvgItem(point, xml);
                             if (svg) {
-                                // Creation/paste is a new instance, not a restoration.
-                                svg->setObjectId(response->getCommandId());
+                                const QString requestedObjectId = response->getObjectId().trimmed();
+                                svg->setObjectId(requestedObjectId.isEmpty()
+                                    ? response->getCommandId()
+                                    : requestedObjectId);
+                                response->setObjectId(svg->objectId());
                                 response->setItemIndex(frame->indexOf(svg));
                             } else {
                                 #ifdef TUP_DEBUG
@@ -390,7 +411,23 @@ bool TupCommandExecutor::removeItem(TupItemResponse *response)
 
                     // Handle DO/REDO mode - remove the item
                     if (type == TupLibraryObject::Svg) {
-                        frame->removeSvg(response->getItemIndex());
+                        const int itemIndex = resolveItemIndex(frame, response);
+                        if (itemIndex < 0)
+                            return false;
+
+                        TupSvgItem *svg = frame->svgAt(itemIndex);
+                        if (!svg)
+                            return false;
+
+                        response->setItemIndex(itemIndex);
+                        const QString snapshot = svgSnapshotXml(svg);
+                        if (snapshot.isEmpty())
+                            return false;
+
+                        response->setArg(snapshot);
+                        response->setObjectId(svg->objectId());
+                        if (!frame->removeSvg(itemIndex))
+                            return false;
 
                         response->setFrameState(frame->isEmpty());
                         emit responsed(response);
@@ -465,7 +502,23 @@ bool TupCommandExecutor::removeItem(TupItemResponse *response)
                     } else {
                         // Handle DO/REDO mode - remove the item
                         if (type == TupLibraryObject::Svg) {
-                            frame->removeSvg(response->getItemIndex());
+                            const int itemIndex = resolveItemIndex(frame, response);
+                            if (itemIndex < 0)
+                                return false;
+
+                            TupSvgItem *svg = frame->svgAt(itemIndex);
+                            if (!svg)
+                                return false;
+
+                            response->setItemIndex(itemIndex);
+                            const QString snapshot = svgSnapshotXml(svg);
+                            if (snapshot.isEmpty())
+                                return false;
+
+                            response->setArg(snapshot);
+                            response->setObjectId(svg->objectId());
+                            if (!frame->removeSvg(itemIndex))
+                                return false;
                         } else {
                             const int itemIndex = resolveItemIndex(frame, response);
                             if (itemIndex < 0) {

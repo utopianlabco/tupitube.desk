@@ -2345,6 +2345,8 @@ void TupMainWindow::collaborationRecoveryFinished()
 
 void TupMainWindow::unexpectedClose(DisconnectReason reason)
 {
+    const bool projectWasOpen = m_projectManager->isOpen();
+
     collaborationRecovering = false;
     collaborationTransportDisconnected = false;
 
@@ -2382,6 +2384,11 @@ void TupMainWindow::unexpectedClose(DisconnectReason reason)
                 static_cast<int>((screenHeight - msgBox.height()) / 2));
 
     msgBox.exec();
+
+    // If disconnection happened before a project was opened (e.g. bad
+    // credentials against another server), offer the connection form again.
+    if (!projectWasOpen && reason == DisconnectReason::NetworkError)
+        showCollaborativeConnectionDialog();
 }
 
 void TupMainWindow::handleCollaborativeAuthenticationFailure()

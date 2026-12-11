@@ -1911,8 +1911,10 @@ void TupNetProjectManagerHandler::handlePackage(const QString &root, const QStri
                TupNotificationParser parser(package);
                if (parser.parse()) {
                    int code = parser.notification().code;
-                   switch(code) {
-                          case 400: {
+                     switch(code) {
+                         case 400:
+                         case 401:
+                         case 402: {
                                const QString message = parser.notification().message;
                                if (collaborationState == CollaborationState::Recovering
                                        && message.contains(QStringLiteral("already logged on"),
@@ -1929,6 +1931,10 @@ void TupNetProjectManagerHandler::handlePackage(const QString &root, const QStri
                                    return;
                                }
 
+                               // Authentication failed. Close the socket intentionally
+                               // so connectionLost() does not emit a generic network
+                               // error while no project is open.
+                               closeConnection();
                                emit authenticationFailed();
                                return;
                           }

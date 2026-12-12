@@ -398,9 +398,23 @@ void TupExposureSceneTabWidget::setSceneAudioEnabled(int sceneIndex, bool enable
         QPushButton *button = audioScrubbingButtons.at(sceneIndex);
         button->setEnabled(enabled);
         if (!enabled) {
+            // If current scene loses audio while scrubbing is on, disable scrubbing globally.
+            if (audioScrubbingEnabled && sceneIndex == scenesTabber->currentIndex()) {
+                toggleAudioScrubbing(false);
+                return;
+            }
+
             button->blockSignals(true);
             button->setChecked(false);
             QPixmap speakerPix(ICONS_DIR + "speaker.png");
+            button->setIcon(speakerPix.scaledToWidth(TResponsiveUI::fitSmallIconSize()));
+            button->blockSignals(false);
+        } else {
+            // Keep button UI in sync when a scene regains audio.
+            button->blockSignals(true);
+            button->setChecked(audioScrubbingEnabled);
+            QString iconPath = audioScrubbingEnabled ? ICONS_DIR + "speaker_on.png" : ICONS_DIR + "speaker.png";
+            QPixmap speakerPix(iconPath);
             button->setIcon(speakerPix.scaledToWidth(TResponsiveUI::fitSmallIconSize()));
             button->blockSignals(false);
         }

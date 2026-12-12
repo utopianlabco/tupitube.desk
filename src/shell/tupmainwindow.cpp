@@ -650,6 +650,9 @@ void TupMainWindow::setWorkSpace(const QStringList &users)
 
         m_exposureSheet->setCurrentScene(0);
         m_libraryWidget->initCurrentFrame();
+        // Final sync after workspace setup so audio scrubbing reflects loaded scene audio.
+        m_exposureSheet->updateSceneAudioButtons();
+        m_timeLine->updateSceneAudioButtons();
         connect(this, SIGNAL(tabHasChanged(UIView)), this, SLOT(updateCurrentTab(UIView)));
 
         m_projectManager->clearUndoStack();

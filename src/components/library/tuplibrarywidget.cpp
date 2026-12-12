@@ -2241,6 +2241,8 @@ void TupLibraryWidget::libraryResponse(TupLibraryResponse *response)
 
                          // Enable audio controls in Player when first audio is added
                          emit audioControlEnabled(true);
+                         // Notify shell widgets (Timeline/Exposure) to refresh scene audio states.
+                         emit soundUpdated();
 
                          if (videoSoundImported && !videoSoundPath.isEmpty()) {
                              QFile *audioFile = new QFile(videoSoundPath);
@@ -2368,6 +2370,8 @@ void TupLibraryWidget::libraryResponse(TupLibraryResponse *response)
                  if (response->symbolType() == TupLibraryObject::Audio) {
                      if (project->removeSoundResource(id)) {
                          resetSoundPlayer();
+                         // Notify shell widgets (Timeline/Exposure) to refresh scene audio states.
+                         emit soundUpdated();
                          // Disable audio controls in Player when last audio is removed
                          if (project->soundsListSize() == 0)
                              emit audioControlEnabled(false);

@@ -87,8 +87,7 @@ void TupSocketBase::readFromServer()
     // #endif
 
     QString readed = "";
-
-    int lineCount = 0;
+    // int lineCount = 0;
     while (this->canReadLine()) {
         // #ifdef TUP_DEBUG
         //     qDebug() << "  Reading line" << lineCount;
@@ -103,7 +102,7 @@ void TupSocketBase::readFromServer()
         readed += QString::fromUtf8(line);
         if (readed.endsWith("%%\n"))
             break;
-        lineCount++;
+        // lineCount++;
     }
 
     // #ifdef TUP_DEBUG

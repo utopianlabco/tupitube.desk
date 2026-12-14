@@ -511,7 +511,7 @@ void TupProject::fromXml(const QString &xml)
 
     QDomNode n = root.firstChild();
 
-    int i = 0;
+    // int i = 0;
     while (!n.isNull()) {
        QDomElement e = n.toElement();
 
@@ -558,7 +558,7 @@ void TupProject::fromXml(const QString &xml)
             }
         }
         n = n.nextSibling();
-        i++;
+        // i++;
     }
 }
 

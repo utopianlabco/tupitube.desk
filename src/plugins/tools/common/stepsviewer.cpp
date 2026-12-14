@@ -550,7 +550,7 @@ void StepsViewer::calculateKeys()
 {
     keys.clear();
     int total = path.elementCount();
-    int count = 0;
+    // int count = 0;
 
     if (total < 2) {
         #ifdef TUP_DEBUG
@@ -571,7 +571,7 @@ void StepsViewer::calculateKeys()
 
              QPointF point(e.x, e.y);
              keys.append(point);
-             count++;
+             // count++;
          }
     }
 

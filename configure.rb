@@ -72,7 +72,7 @@ _EOH_
 
     # Version values
     version = "0.2"
-    codeName = "Avy"
+    codeName = "Páy"
     revision = "24"
     configVersion = "5"
 

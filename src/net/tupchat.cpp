@@ -97,9 +97,9 @@ QString TupChat::formatMessage(const QString &msg)
 
     if (index != -1) {
         bool flag = true;
-        int count = 1;
+        // int count = 1;
         while (flag) {
-               count++;
+               // count++;
                int space = base.indexOf(" ", index);
                QString url;
                if (space != -1) {

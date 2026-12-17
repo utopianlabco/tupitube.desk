@@ -73,7 +73,9 @@ bool ImagePlugin::exportToFormat(int colorAlpha, const QString &filePath, const 
     errorMsg.clear();
     if (!project || scenes.isEmpty() || size.isEmpty() || newSize.isEmpty() || filePath.isEmpty()) {
         errorMsg = tr("Invalid image sequence export parameters.");
-        qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+        #endif
         return false;
     }
 
@@ -86,7 +88,9 @@ bool ImagePlugin::exportToFormat(int colorAlpha, const QString &filePath, const 
     QDir dir = fileInfo.dir();
     if (!dir.exists() && !dir.mkpath(".")) {
         errorMsg = tr("Could not create image export directory: %1.").arg(dir.absolutePath());
-        qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+        #endif
         return false;
     }
 
@@ -110,11 +114,11 @@ bool ImagePlugin::exportToFormat(int colorAlpha, const QString &filePath, const 
                  extension = "SVG";
                  break;
             default:
+                 errorMsg = tr("Unsupported image sequence format.");
                  #ifdef TUP_DEBUG
                      qDebug() << "[ImagePlugin::exportToFormat()] - Warning: Image format is unknown ->" << format;
+                     qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
                  #endif
-                 errorMsg = tr("Unsupported image sequence format.");
-                 qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
                  return false;
     }
 
@@ -126,7 +130,9 @@ bool ImagePlugin::exportToFormat(int colorAlpha, const QString &filePath, const 
         else
             renderer.setScene(scene, size, scene->getBgColor());
 
-        int photogram = 0;
+        #ifdef TUP_DEBUG
+            int photogram = 0;
+        #endif
         while (renderer.nextPhotogram()) {
             QString index = "";
             if (exportedFrames < 10) {
@@ -146,7 +152,9 @@ bool ImagePlugin::exportToFormat(int colorAlpha, const QString &filePath, const 
                 QFile output(path);
                 if (!output.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
                     errorMsg = tr("Could not open image file %1: %2.").arg(path, output.errorString());
-                    qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                    #ifdef TUP_DEBUG
+                        qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                    #endif
                     return false;
                 }
 
@@ -162,7 +170,9 @@ bool ImagePlugin::exportToFormat(int colorAlpha, const QString &filePath, const 
                 if (!painter.begin(&generator)) {
                     output.close();
                     errorMsg = tr("Could not start SVG export to %1.").arg(path);
-                    qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                    #ifdef TUP_DEBUG
+                        qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                    #endif
                     return false;
                 }
                 painter.setRenderHint(QPainter::Antialiasing, true);
@@ -171,14 +181,18 @@ bool ImagePlugin::exportToFormat(int colorAlpha, const QString &filePath, const 
                 output.close();
                 if (!painterFinished || output.error() != QFile::NoError) {
                     errorMsg = tr("Could not finish SVG export to %1: %2.").arg(path, output.errorString());
-                    qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                    #ifdef TUP_DEBUG
+                        qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                    #endif
                     return false;
                 }
             } else { // Exporting JPG/PNG
                 QImage image(size, imageFormat);
                 if (image.isNull()) {
                     errorMsg = tr("Could not allocate image for export.");
-                    qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                    #ifdef TUP_DEBUG
+                        qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                    #endif
                     return false;
                 }
                 if (QString(extension).compare("PNG") == 0) {
@@ -194,14 +208,18 @@ bool ImagePlugin::exportToFormat(int colorAlpha, const QString &filePath, const 
                     QPainter painter;
                     if (!painter.begin(&image)) {
                         errorMsg = tr("Could not start image sequence rendering.");
-                        qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                        #ifdef TUP_DEBUG
+                            qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                        #endif
                         return false;
                     }
                     painter.setRenderHint(QPainter::Antialiasing, true);
                     renderer.render(&painter);
                     if (!painter.end()) {
                         errorMsg = tr("Could not finish image sequence rendering.");
-                        qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                        #ifdef TUP_DEBUG
+                            qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                        #endif
                         return false;
                     }
                 }
@@ -216,14 +234,16 @@ bool ImagePlugin::exportToFormat(int colorAlpha, const QString &filePath, const 
                 #endif
                 if (!image.save(imgPath, extension, 100)) {
                     errorMsg = tr("Could not save image sequence frame to %1.").arg(imgPath);
-                    qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                    #ifdef TUP_DEBUG
+                        qWarning() << "[ImagePlugin::exportToFormat()] -" << errorMsg;
+                    #endif
                     return false;
                 }
             }
             #ifdef TUP_DEBUG
                 qDebug() << "[ImagePlugin::exportToFormat()] - Rendering frame ->" << photogram;
+                photogram++;
             #endif
-            photogram++;
             exportedFrames++;
 
             if (frames > 0)
@@ -244,7 +264,9 @@ bool ImagePlugin::exportFrame(int frameIndex, const QColor color, const QString 
     errorMsg.clear();
     if (!project || !scene || size.isEmpty() || frameIndex < 0 || filePath.isEmpty()) {
         errorMsg = tr("Invalid image export parameters.");
-        qWarning() << "[ImagePlugin::exportFrame()] -" << errorMsg;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ImagePlugin::exportFrame()] -" << errorMsg;
+        #endif
         return false;
     }
 
@@ -300,7 +322,9 @@ bool ImagePlugin::exportFrame(int frameIndex, const QColor color, const QString 
 
     if (!result) {
         errorMsg = tr("Could not export image to %1.").arg(path);
-        qWarning() << "[ImagePlugin::exportFrame()] -" << errorMsg;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ImagePlugin::exportFrame()] -" << errorMsg;
+        #endif
     }
     return result;
 }

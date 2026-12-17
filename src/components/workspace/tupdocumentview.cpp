@@ -1703,14 +1703,17 @@ void TupDocumentView::completeRecoverySnapshot()
                 || currentTool->toolId() == TAction::Color)
                 && !recoveryEditedTweenId.isEmpty()) {
             bool restored = false;
-            const bool invoked = QMetaObject::invokeMethod(
-                    currentTool, "restoreRecoveryEditedTween", Qt::DirectConnection,
-                    Q_RETURN_ARG(bool, restored), Q_ARG(QString, recoveryEditedTweenId));
-#ifdef TUP_DEBUG
-            qDebug() << "[TupDocumentView::completeRecoverySnapshot()] Tween editor restoration:"
-                     << (invoked && restored) << "Tool:" << currentTool->toolId()
-                     << "Tween:" << recoveryEditedTweenId;
-#endif
+            #ifdef TUP_DEBUG
+                const bool invoked = QMetaObject::invokeMethod(currentTool, "restoreRecoveryEditedTween", Qt::DirectConnection,
+                                                               Q_RETURN_ARG(bool, restored), Q_ARG(QString, recoveryEditedTweenId));
+
+                qDebug() << "[TupDocumentView::completeRecoverySnapshot()] Tween editor restoration:"
+                         << (invoked && restored) << "Tool:" << currentTool->toolId()
+                         << "Tween:" << recoveryEditedTweenId;
+            #else
+                QMetaObject::invokeMethod(currentTool, "restoreRecoveryEditedTween", Qt::DirectConnection,
+                                          Q_RETURN_ARG(bool, restored), Q_ARG(QString, recoveryEditedTweenId));
+            #endif
         }
     }
     recoveryEditedTweenId.clear();

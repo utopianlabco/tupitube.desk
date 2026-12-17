@@ -23,7 +23,8 @@ override_dh_auto_configure:
             --bindir=/usr/bin \
             --libdir=/usr/lib/tupitube \
             --sharedir=/usr/share/tupitube \
-            --includedir=/usr/include/tupitube
+            --includedir=/usr/include/tupitube \
+            --install-headers
 
 override_dh_auto_build: 
 	dh_auto_build

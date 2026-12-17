@@ -1,5 +1,5 @@
 #!/bin/sh
-# postinst script for tupitube-0.2.23.
+# postinst script for tupitube-0.2.24.
 #
 # See: dh_installdeb(1).
 

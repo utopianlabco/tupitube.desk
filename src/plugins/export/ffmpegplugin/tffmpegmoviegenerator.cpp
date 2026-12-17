@@ -898,7 +898,9 @@ bool TFFmpegMovieGenerator::publishMovieFile(const QString &videoPath)
     QFileInfo destination(videoPath);
     if (destination.exists() && !destination.isFile()) {
         errorMsg = "ffmpeg error: Video destination is not a regular file: " + videoPath;
-        qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()]" << errorMsg;
+        #ifdef TUP_DEBUG
+            qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()] - " << errorMsg;
+        #endif
         QFile::remove(movieFile);
         return false;
     }
@@ -906,7 +908,9 @@ bool TFFmpegMovieGenerator::publishMovieFile(const QString &videoPath)
     QFile source(movieFile);
     if (!source.open(QIODevice::ReadOnly)) {
         errorMsg = "ffmpeg error: Cannot open encoded temporary video: " + source.errorString();
-        qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()]" << errorMsg;
+        #ifdef TUP_DEBUG
+            qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()] - " << errorMsg;
+        #endif
         QFile::remove(movieFile);
         return false;
     }
@@ -916,7 +920,9 @@ bool TFFmpegMovieGenerator::publishMovieFile(const QString &videoPath)
     QSaveFile staged(videoPath);
     if (!staged.open(QIODevice::WriteOnly)) {
         errorMsg = "ffmpeg error: Cannot stage replacement video: " + staged.errorString();
-        qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()]" << errorMsg;
+        #ifdef TUP_DEBUG
+            qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()] - " << errorMsg;
+        #endif
         source.close();
         QFile::remove(movieFile);
         return false;
@@ -946,13 +952,17 @@ bool TFFmpegMovieGenerator::publishMovieFile(const QString &videoPath)
 
     if (!staged.commit()) {
         errorMsg = "ffmpeg error: Cannot publish encoded video: " + staged.errorString();
-        qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()]" << errorMsg;
+        #ifdef TUP_DEBUG
+            qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()] - " << errorMsg;
+        #endif
         QFile::remove(movieFile);
         return false;
     }
 
     if (!QFile::remove(movieFile)) {
-        qWarning() << "[TFFmpegMovieGenerator::publishMovieFile()] - Cannot remove temporary video:" << movieFile;
+        #ifdef TUP_DEBUG
+            qWarning() << "[TFFmpegMovieGenerator::publishMovieFile()] - Cannot remove temporary video:" << movieFile;
+        #endif
     }
     return true;
 }

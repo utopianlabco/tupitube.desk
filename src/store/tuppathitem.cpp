@@ -3251,7 +3251,7 @@ bool TupPathItem::isPointPartOfTheCurve(const QPointF &cuttingPoint, int toleran
     bool found = false;
     // QPointF curvePointFound;
     // double minimumDistance = 0;
-    int i=0;
+    // int i=0;
     foreach(QPointF point, curvePoints) {
         double distance = TAlgorithm::distance(point, cuttingPoint);
         if (distance < tolerance) {
@@ -3268,7 +3268,7 @@ bool TupPathItem::isPointPartOfTheCurve(const QPointF &cuttingPoint, int toleran
             */
             found = true;
         }
-        i++;
+        // i++;
     }
 
     return found;

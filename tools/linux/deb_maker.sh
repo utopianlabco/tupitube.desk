@@ -2,7 +2,7 @@
 
 BASE_PATH="/home/xtingray/tupitube"
 # Use a cleaner directory structure for building
-BUILD_DIR="${BASE_PATH}/build/tupitube-0.2.23-1"
+BUILD_DIR="${BASE_PATH}/build/tupitube-0.2.24-1"
 
 # 1. Clean up old build artifacts
 rm -rf "${BUILD_DIR}"
@@ -16,10 +16,10 @@ cp -rv "${BASE_PATH}/sources/tupitube.desk" "${BUILD_DIR}"
 cd "${BUILD_DIR}"
 
 # 4. Create the source tarball (dpkg-buildpackage needs this)
-# Assuming version 0.2.23 (from the directory name)
+# Assuming version 0.2.24 (from the directory name)
 cd ..
-tar -czf tupitube_0.2.23.orig.tar.gz tupitube-0.2.23-1
-cd tupitube-0.2.23-1
+tar -czf tupitube_0.2.24.orig.tar.gz tupitube-0.2.24-1
+cd tupitube-0.2.24-1
 
 # 5. Build the package using your existing, correct rules and control files
 dpkg-buildpackage -us -uc

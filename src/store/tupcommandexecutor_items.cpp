@@ -229,10 +229,12 @@ bool TupCommandExecutor::createItem(TupItemResponse *response)
                                          << itemIdx << "/ graphics count:" << count;
                             #endif
                             if (itemIdx >= 0 && itemIdx < count) {
-                                bool removed = frame->removeGraphic(itemIdx);
                                 #ifdef TUP_DEBUG
+                                    bool removed = frame->removeGraphic(itemIdx);
                                     qDebug() << "[TupCommandExecutor::createItem()] - UNDO Add: removeGraphic returned ->" << removed
                                              << "/ new count:" << frame->graphicsCount();
+                                #else
+                                    frame->removeGraphic(itemIdx);
                                 #endif
                             } else {
                                 #ifdef TUP_DEBUG
@@ -1745,7 +1747,9 @@ bool TupCommandExecutor::applyMotionTween(TupItemResponse *response)
         }
     }
     if (!success) {
-        qWarning() << "[TupCommandExecutor::applyMotionTween()]" << error;
+        #ifdef TUP_DEBUG
+            qWarning() << "[TupCommandExecutor::applyMotionTween()] - " << error;
+        #endif
         return false;
     }
     emit responsed(response);

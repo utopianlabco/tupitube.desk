@@ -2,16 +2,16 @@
 <Wix
 	xmlns="http://schemas.microsoft.com/wix/2006/wi"
 	xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
-	<Product Id="*" Name="TupiTube Desk" Language="1033" Version="0.2.23" Manufacturer="Utopian Lab LLC" UpgradeCode="DFE39486-F97D-4BA2-A83F-7DCBF085C4E4">
+	<Product Id="*" Name="TupiTube Desk" Language="1033" Version="0.2.24" Manufacturer="Utopian Lab LLC" UpgradeCode="DFE39486-F97D-4BA2-A83F-7DCBF085C4E4">
 		<Package Description="TupiTube Desk" Comments="2D Animation Tool" InstallerVersion="200" Compressed="yes" Platform="x64"  InstallScope="perMachine"/>
 		<Media Id="1" Cabinet="simple.cab" EmbedCab="yes" />
 
 <!-- Upgrade handling (WiX 3.0 compatible) -->
 <Upgrade Id="DFE39486-F97D-4BA2-A83F-7DCBF085C4E4">
 	<!-- Detect if a newer version is already installed -->
-	<UpgradeVersion Property="NEWERVERSIONFOUND" Minimum="0.2.23" IncludeMinimum="no" OnlyDetect="yes" />
+	<UpgradeVersion Property="NEWERVERSIONFOUND" Minimum="0.2.24" IncludeMinimum="no" OnlyDetect="yes" />
 	<!-- Find older versions to upgrade -->
-	<UpgradeVersion Property="PREVIOUSVERSIONFOUND" Maximum="0.2.23" IncludeMaximum="no" />
+	<UpgradeVersion Property="PREVIOUSVERSIONFOUND" Maximum="0.2.24" IncludeMaximum="no" />
 </Upgrade>
 
 <Condition Message="A newer version of [ProductName] is already installed.">NOT NEWERVERSIONFOUND</Condition>

@@ -1,3 +1,4 @@
+DEBIAN_OS = true
 CONFIG += ordered warn_on
 TEMPLATE = subdirs
 

@@ -1,4 +1,4 @@
-% tupitube-0.2.23(SECTION) | User Commands
+% tupitube-0.2.24(SECTION) | User Commands
 %
 % "September 16 2025"
 
@@ -33,24 +33,24 @@
 
 # NAME
 
-tupitube-0.2.23 - program to do something
+tupitube-0.2.24 - program to do something
 
 # SYNOPSIS
 
-**tupitube-0.2.23** **-e** _this_ [**\-\-example=that**] [{**-e** | **\-\-example**} _this_]
+**tupitube-0.2.24** **-e** _this_ [**\-\-example=that**] [{**-e** | **\-\-example**} _this_]
                  [{**-e** | **\-\-example**} {_this_ | _that_}]
 
-**tupitube-0.2.23** [{**-h** | *\-\-help**} | {**-v** | **\-\-version**}]
+**tupitube-0.2.24** [{**-h** | *\-\-help**} | {**-v** | **\-\-version**}]
 
 # DESCRIPTION
 
-This manual page documents briefly the **tupitube-0.2.23** and **bar** commands.
+This manual page documents briefly the **tupitube-0.2.24** and **bar** commands.
 
 This manual page was written for the Debian distribution because the
 original program does not have a manual page. Instead, it has documentation
 in the GNU info(1) format; see below.
 
-**tupitube-0.2.23** is a program that...
+**tupitube-0.2.24** is a program that...
 
 # OPTIONS
 
@@ -71,11 +71,11 @@ a complete description, see the **info**(1) files.
 
 /etc/foo.conf
 :   The system-wide configuration file to control the behaviour of
-    tupitube-0.2.23. See **foo.conf**(5) for further details.
+    tupitube-0.2.24. See **foo.conf**(5) for further details.
 
 ${HOME}/.foo.conf
 :   The per-user configuration file to control the behaviour of
-    tupitube-0.2.23. See **foo.conf**(5) for further details.
+    tupitube-0.2.24. See **foo.conf**(5) for further details.
 
 # ENVIRONMENT
 
@@ -91,7 +91,7 @@ Bad configuration file. Exiting.
 :   The configuration file seems to contain a broken configuration
     line. Use the **\-\-verbose** option, to get more info.
 
-**tupitube-0.2.23** provides some return codes, that can be used in scripts:
+**tupitube-0.2.24** provides some return codes, that can be used in scripts:
 
     Code Diagnostic
     0 Program exited successfully.

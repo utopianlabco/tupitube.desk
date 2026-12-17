@@ -11,13 +11,13 @@ version=4
 
 # HTTP site (basic).
 #http://example.com/downloads.html \
-#    files/tupitube-0.2.23-([\d\.]+)\.tar\.gz
+#    files/tupitube-0.2.24-([\d\.]+)\.tar\.gz
 
 # Uncomment to examine an FTP server.
-#ftp://ftp.example.com/pub/tupitube-0.2.23-(.*)\.tar\.gz
+#ftp://ftp.example.com/pub/tupitube-0.2.24-(.*)\.tar\.gz
 
 # SourceForge hosted projects.
-#http://sf.net/tupitube-0.2.23/ tupitube-0.2.23-(.*)\.tar\.gz
+#http://sf.net/tupitube-0.2.24/ tupitube-0.2.24-(.*)\.tar\.gz
 
 # GitHub hosted projects.
 #opts="filenamemangle=s%(?:.*?)?v?(@ANY_VERSION@@ARCHIVE_EXT@)%@PACKAGE@-$1%" \
@@ -30,8 +30,8 @@ version=4
 #    archive/v?@ANY_VERSION@/<project>-v?\d\S*@ARCHIVE_EXT@
 
 # PyPI.
-#https://pypi.debian.net/tupitube-0.2.23/tupitube-0.2.23-(.+)\.(?:zip|tgz|tbz|txz|(?:tar\.(?:gz|bz2|xz)))
+#https://pypi.debian.net/tupitube-0.2.24/tupitube-0.2.24-(.+)\.(?:zip|tgz|tbz|txz|(?:tar\.(?:gz|bz2|xz)))
 
 # Direct Git.
-#opts="mode=git" http://git.example.com/tupitube-0.2.23.git \
+#opts="mode=git" http://git.example.com/tupitube-0.2.24.git \
 #    refs/tags/v([\d\.]+)

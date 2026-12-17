@@ -1,4 +1,4 @@
-tupitube (0.2.23-1) unstable; urgency=medium
+tupitube (0.2.24-1) unstable; urgency=medium
 
   * Dependency update:
     - FFmpeg library updated to version 7.0.1.

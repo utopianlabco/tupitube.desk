@@ -1,4 +1,4 @@
-tupitube-0.2.23 for Debian
+tupitube-0.2.24 for Debian
 -------------------------
 
 <Possible notes regarding this package - if none, delete this file.>

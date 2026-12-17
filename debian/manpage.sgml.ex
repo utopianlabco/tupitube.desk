@@ -26,8 +26,8 @@ manpage.1: manpage.sgml
   <!ENTITY dhsection   "<manvolnum>SECTION</manvolnum>">
   <!ENTITY dhemail     "<email>info@tupitube.com</email>">
   <!ENTITY dhusername  "xtingray">
-  <!ENTITY dhucpackage "<refentrytitle>Tupitube-0.2.23</refentrytitle>">
-  <!ENTITY dhpackage   "tupitube-0.2.23">
+  <!ENTITY dhucpackage "<refentrytitle>Tupitube-0.2.24</refentrytitle>">
+  <!ENTITY dhpackage   "tupitube-0.2.24">
 
   <!ENTITY debian      "<productname>Debian</productname>">
   <!ENTITY gnu         "<acronym>GNU</acronym>">

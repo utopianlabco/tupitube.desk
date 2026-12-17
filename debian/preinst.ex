@@ -1,5 +1,5 @@
 #!/bin/sh
-# preinst script for tupitube-0.2.23.
+# preinst script for tupitube-0.2.24.
 #
 # See: dh_installdeb(1).
 

@@ -1,4 +1,4 @@
-tupitube-0.2.23 for Debian
+tupitube-0.2.24 for Debian
 -------------------------
 
 <This file describes information about the source package, see Debian policy

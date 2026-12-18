@@ -90,7 +90,7 @@ _EOH_
     linuxDistro = RQonf::DetectDistro.getLinuxDistroID
     print "\033[92m#{linuxDistro}\033[0m\n"
 
-    if linuxDistro == "debian"
+    if linuxDistro == "debian" or linuxDistro == "quirinux"
        configurator.appendDebianFlag
     end
 

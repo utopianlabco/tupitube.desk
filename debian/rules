@@ -62,6 +62,9 @@ override_dh_makeshlibs:
 	dh_makeshlibs --noscripts
 
 override_dh_installman:
+	if [ ! -f debian/tupitube.1 ] && [ -f debian/manpage.1.ex ]; then \
+		cp debian/manpage.1.ex debian/tupitube.1; \
+	fi
 	dh_installman
 	ln -sf tupitube.1 debian/tupitube/usr/share/man/man1/tupitube.desk.1
 

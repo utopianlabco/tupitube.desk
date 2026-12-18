@@ -365,14 +365,32 @@ int TupVideoCutter::decodeVideoPacket(AVPacket *packet, AVCodecContext *codecCon
 
         if (ret >= 0) {
             #ifdef TUP_DEBUG
-                int isKeyFrame = frame->flags & AV_FRAME_FLAG_KEY;
-                qDebug() << "[TupVideoCutter::decodeVideoPacket()] - Frame ->" << codecContext->frame_num
-                         << "(type=" << av_get_picture_type_char(frame->pict_type)
+                // int isKeyFrame = frame->flags & AV_FRAME_FLAG_KEY;
+                #if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(58, 7, 100)
+                    int isKeyFrame = (frame->flags & AV_FRAME_FLAG_KEY) != 0;
+                #else
+                    int isKeyFrame = frame->key_frame;
+                #endif
+
+                // qDebug() << "[TupVideoCutter::decodeVideoPacket()] - Frame ->" << codecContext->frame_num
+
+                #if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(60, 3, 100)
+                    qDebug() << "[TupVideoCutter::decodeVideoPacket()] - Frame ->" << codecContext->frame_num;
+                #else
+                    qDebug() << "[TupVideoCutter::decodeVideoPacket()] - Frame ->" << codecContext->frame_number;
+                #endif
+                qDebug() << "(type=" << av_get_picture_type_char(frame->pict_type)
                          << ", size=" << packet->size << " bytes, format=" << frame->format
                          << ") pts " << frame->pts << " key_frame " << isKeyFrame;
             #endif
 
-            int photogram = codecContext->frame_num;
+            // int photogram = codecContext->frame_num;
+            #if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(60, 3, 100)
+                #define GET_FRAME_NUM(ctx) ((ctx)->frame_num)
+            #else
+                #define GET_FRAME_NUM(ctx) ((ctx)->frame_number)
+            #endif
+            int photogram = GET_FRAME_NUM(codecContext);
             QString frameFilename = outputFolder + "frame" + QString::number(photogram) + ".png";
 
             // Dynamically use the actual frame format

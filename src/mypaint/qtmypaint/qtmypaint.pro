@@ -1,4 +1,3 @@
-DEBIAN_OS = true
 QT += core gui widgets xml
 
 TEMPLATE = lib

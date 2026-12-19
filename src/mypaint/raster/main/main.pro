@@ -1,4 +1,3 @@
-DEBIAN_OS = true
 QT += core gui widgets xml
 CONFIG += dll warn_on
 

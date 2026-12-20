@@ -482,6 +482,8 @@ void TupSoundPlayer::handleMediaError(QMediaPlayer::Error error)
         qDebug() << "[TupSoundPlayer::handleMediaError()] - error ->" << error;
         if (!soundPlayer.isEmpty())
             qDebug() << "[TupSoundPlayer::handleMediaError()] - errorString ->" << soundPlayer.at(0)->errorString();
+    #else
+        Q_UNUSED(error)
     #endif
 
     playButton->setIcon(QIcon(QPixmap(THEME_DIR + "icons/play_small.png")));

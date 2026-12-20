@@ -821,9 +821,11 @@ void TFFmpegMovieGenerator::flushEncoder()
         AVPacket *packet = av_packet_alloc();
         if (packet) {
             // Signal end of stream to encoder
-            int ret = avcodec_send_frame(videoCodecContext, nullptr);
             #ifdef TUP_DEBUG
+                int ret = avcodec_send_frame(videoCodecContext, nullptr);
                 qDebug() << "[TFFmpegMovieGenerator::flushEncoder()] - send_frame returned:" << ret;
+            #else
+                avcodec_send_frame(videoCodecContext, nullptr);
             #endif
             
             // Drain all remaining packets

@@ -15,6 +15,7 @@ moc_*
 release
 debug
 *.rc
+*.opt
 log.txt
 
 bin/

@@ -953,7 +953,25 @@ bool TFFmpegMovieGenerator::publishMovieFile(const QString &videoPath)
     source.close();
 
     if (!staged.commit()) {
-        errorMsg = "ffmpeg error: Cannot publish encoded video: " + staged.errorString();
+        const QString commitError = staged.errorString();
+
+        #ifdef Q_OS_WIN
+            // On Windows, atomic replacement can fail if the destination has
+            // restrictive attributes or if rename semantics are denied.
+            QFile::setPermissions(videoPath,
+                                  QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                                  QFileDevice::ReadUser  | QFileDevice::WriteUser  |
+                                  QFileDevice::ReadGroup | QFileDevice::WriteGroup |
+                                  QFileDevice::ReadOther | QFileDevice::WriteOther);
+            QFile::remove(videoPath);
+
+            if (QFile::copy(movieFile, videoPath)) {
+                QFile::remove(movieFile);
+                return true;
+            }
+        #endif
+
+        errorMsg = "ffmpeg error: Cannot publish encoded video: " + commitError;
         #ifdef TUP_DEBUG
             qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()] - " << errorMsg;
         #endif

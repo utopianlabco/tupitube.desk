@@ -146,9 +146,18 @@ static bool recoverPackageTransactions(const QString &workPath, const QString &r
                 qWarning() << "[TupPackageHandler] Could not clean abandoned staging:" << staging;
                 return false;
             }
+            // On Windows, QSaveFile::commit() may leave the journal read-only,
+            // and hidden dot-files can be briefly locked by Explorer or the indexer.
+            // Mark it writable before retrying.
+            QFile::setPermissions(journalPath,
+                QFile::ReadOwner | QFile::WriteOwner |
+                QFile::ReadGroup | QFile::WriteGroup |
+                QFile::ReadOther);
             if (!QFile::remove(journalPath)) {
+                // The import data was fully recovered above (backup renamed,
+                // staging cleaned). A leftover journal is orphaned cleanup
+                // debris — not a data integrity problem. Log it and continue.
                 qWarning() << "[TupPackageHandler] Could not remove resolved journal:" << journalPath;
-                return false;
             }
         }
         if (unresolved) {

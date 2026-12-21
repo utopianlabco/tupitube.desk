@@ -40,7 +40,6 @@
 #include "talgorithm.h"
 
 #include <QDir>
-#include <QSaveFile>
 #include <QtGlobal>
 #include <QFileInfo>
 #include <QFile>
@@ -907,83 +906,35 @@ bool TFFmpegMovieGenerator::publishMovieFile(const QString &videoPath)
         return false;
     }
 
-    QFile source(movieFile);
-    if (!source.open(QIODevice::ReadOnly)) {
-        errorMsg = "ffmpeg error: Cannot open encoded temporary video: " + source.errorString();
-        #ifdef TUP_DEBUG
-            qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()] - " << errorMsg;
-        #endif
-        QFile::remove(movieFile);
-        return false;
-    }
-
-    // QSaveFile stages in the destination directory and renames on commit.
-    // The previous MP4 is never deleted before the replacement is ready.
-    QSaveFile staged(videoPath);
-    if (!staged.open(QIODevice::WriteOnly)) {
-        errorMsg = "ffmpeg error: Cannot stage replacement video: " + staged.errorString();
-        #ifdef TUP_DEBUG
-            qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()] - " << errorMsg;
-        #endif
-        source.close();
-        QFile::remove(movieFile);
-        return false;
-    }
-
-    char buffer[65536];
-    while (true) {
-        const qint64 count = source.read(buffer, sizeof(buffer));
-        if (count < 0) {
-            errorMsg = "ffmpeg error: Cannot read encoded video: " + source.errorString();
-            staged.cancelWriting();
-            source.close();
-            QFile::remove(movieFile);
-            return false;
-        }
-        if (count == 0)
-            break;
-        if (staged.write(buffer, count) != count) {
-            errorMsg = "ffmpeg error: Cannot stage encoded video: " + staged.errorString();
-            staged.cancelWriting();
-            source.close();
+    if (destination.exists()) {
+        QFile::setPermissions(videoPath,
+            QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+            QFileDevice::ReadUser  | QFileDevice::WriteUser  |
+            QFileDevice::ReadGroup | QFileDevice::WriteGroup |
+            QFileDevice::ReadOther | QFileDevice::WriteOther);
+        if (!QFile::remove(videoPath)) {
+            errorMsg = "ffmpeg error: Cannot replace destination (file may be in use): " + videoPath;
+            #ifdef TUP_DEBUG
+                qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()] - " << errorMsg;
+            #endif
             QFile::remove(movieFile);
             return false;
         }
     }
-    source.close();
 
-    if (!staged.commit()) {
-        const QString commitError = staged.errorString();
+    if (QFile::rename(movieFile, videoPath))
+        return true;
 
-        #ifdef Q_OS_WIN
-            // On Windows, atomic replacement can fail if the destination has
-            // restrictive attributes or if rename semantics are denied.
-            QFile::setPermissions(videoPath,
-                                  QFileDevice::ReadOwner | QFileDevice::WriteOwner |
-                                  QFileDevice::ReadUser  | QFileDevice::WriteUser  |
-                                  QFileDevice::ReadGroup | QFileDevice::WriteGroup |
-                                  QFileDevice::ReadOther | QFileDevice::WriteOther);
-            QFile::remove(videoPath);
-
-            if (QFile::copy(movieFile, videoPath)) {
-                QFile::remove(movieFile);
-                return true;
-            }
-        #endif
-
-        errorMsg = "ffmpeg error: Cannot publish encoded video: " + commitError;
+    // Fallback for cross-drive destinations where rename is not possible.
+    if (!QFile::copy(movieFile, videoPath)) {
+        errorMsg = "ffmpeg error: Cannot publish encoded video to: " + videoPath;
         #ifdef TUP_DEBUG
             qCritical() << "[TFFmpegMovieGenerator::publishMovieFile()] - " << errorMsg;
         #endif
         QFile::remove(movieFile);
         return false;
     }
-
-    if (!QFile::remove(movieFile)) {
-        #ifdef TUP_DEBUG
-            qWarning() << "[TFFmpegMovieGenerator::publishMovieFile()] - Cannot remove temporary video:" << movieFile;
-        #endif
-    }
+    QFile::remove(movieFile);
     return true;
 }
 

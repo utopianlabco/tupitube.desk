@@ -40,8 +40,7 @@
 #include <QGroupBox>
 #include <QFileDialog>
 #include <QMessageBox>
-#include <QSaveFile>
-#include <QTemporaryFile>
+#include <QUuid>
 
 TupExportModule::TupExportModule(TupProject *project, OutputFormat output,
                                  QString title) : TupExportWizardPage(title), fps(0), m_currentExporter(nullptr),
@@ -431,9 +430,7 @@ void TupExportModule::exportIt()
         }
     }
 
-    // File exports render into a sibling temporary file. The destination must
-    // not be modified until rendering succeeds and the replacement is committed.
-    QTemporaryFile stagedFile;
+    QString stagedPath;
     if (outputFormat == ImagesArray) {
         QFileInfo dir(path);
         if (!dir.isReadable() || !dir.isWritable()) {
@@ -441,12 +438,27 @@ void TupExportModule::exportIt()
             return;
         }
     } else {
-        stagedFile.setFileTemplate(QDir(path).filePath(".tupitube-export-XXXXXX" + extension));
-        if (!stagedFile.open()) {
+        // Probe write permission without leaving an open Windows file handle on stagedPath.
+        QFile probe(QDir(path).filePath(".tupitube-probe-" + QUuid::createUuid().toString(QUuid::WithoutBraces)));
+        if (!probe.open(QIODevice::WriteOnly)) {
             TOsd::self()->display(TOsd::Error, tr("Insufficient permissions. Please, choose another path"));
             return;
         }
-        stagedFile.close();
+        probe.close();
+        probe.remove();
+        stagedPath = QDir(path).filePath(".tupitube-export-" + QUuid::createUuid().toString(QUuid::WithoutBraces) + extension);
+
+        #ifdef Q_OS_WIN
+        if (QFileInfo::exists(filename)) {
+            QFile lockCheck(filename);
+            if (!lockCheck.open(QIODevice::ReadWrite)) {
+                TOsd::self()->display(TOsd::Error,
+                    tr("Video file is in use by another application. Close any preview and try again."));
+                return;
+            }
+            lockCheck.close();
+        }
+        #endif
     }
 
     scenes = scenesToExport();
@@ -509,7 +521,7 @@ void TupExportModule::exportIt()
             TupExportPluginObject *plugin = (TupExportPluginObject *) m_currentExporter;
             connect(plugin, SIGNAL(messageChanged(const QString &)), this, SLOT(updateProgressMessage(const QString &)), Qt::UniqueConnection);
             connect(plugin, SIGNAL(progressChanged(int)), this, SLOT(updateProgressLabel(int)), Qt::UniqueConnection);
-            const QString exportPath = isArray ? filename : stagedFile.fileName();
+            const QString exportPath = isArray ? filename : stagedPath;
             done = m_currentExporter->exportToFormat(colorAlpha, exportPath, scenes, m_currentFormat,
                                       QSize(width, height), QSize(width, height), fps /* m_project->getFPS() */,
                                       // QSize(width, height), QSize(newWidth, newHeight), m_fps->value(),
@@ -521,40 +533,30 @@ void TupExportModule::exportIt()
         TOsd::self()->display(TOsd::Error, tr("Format problem. TupiTube internal error"));
     }
 
-    // QSaveFile commits by atomically replacing the destination on success.
-    // A failed render or copy leaves any previous video untouched.
     if (done && !isArray) {
-        QFile rendered(stagedFile.fileName());
-        QSaveFile replacement(filename);
-        if (!rendered.open(QIODevice::ReadOnly) || rendered.size() == 0) {
+        const QFileInfo renderedInfo(stagedPath);
+        if (!renderedInfo.exists() || renderedInfo.size() == 0) {
             outputError = tr("Exported video is missing or empty.");
             done = false;
-        } else if (!replacement.open(QIODevice::WriteOnly)) {
-            outputError = tr("Could not prepare video replacement: %1.").arg(replacement.errorString());
-            done = false;
         } else {
-            while (!rendered.atEnd()) {
-                const QByteArray chunk = rendered.read(64 * 1024);
-                if (chunk.isEmpty() || replacement.write(chunk) != chunk.size()) {
-                    outputError = tr("Could not copy exported video to destination.");
-                    done = false;
-                    break;
-                }
-            }
-            if (done && !replacement.commit()) {
-                outputError = tr("Could not save exported video: %1.").arg(replacement.errorString());
+            QFile::setPermissions(filename,
+                QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                QFileDevice::ReadUser  | QFileDevice::WriteUser  |
+                QFileDevice::ReadGroup | QFileDevice::WriteGroup |
+                QFileDevice::ReadOther | QFileDevice::WriteOther);
+            QFile::remove(filename);
+            if (QFileInfo::exists(filename)) {
+                outputError = tr("Video file is in use by another application. Close any preview and try again.");
+                done = false;
+            } else if (!QFile::rename(stagedPath, filename) && !QFile::copy(stagedPath, filename)) {
+                outputError = tr("Could not save exported video to destination.");
                 done = false;
             }
-            if (!done)
-                replacement.cancelWriting();
         }
     }
 
-    // Remove the staged video before presenting completion/failure UI.
-    // This also covers a renderer that replaces the temporary file on disk.
-    if (!isArray && QFile::exists(stagedFile.fileName()) && !stagedFile.remove()) {
-        qWarning() << "[TupExportModule::exportIt()] - Could not remove staged video" << stagedFile.fileName();
-    }
+    if (!isArray && QFile::exists(stagedPath) && !QFile::remove(stagedPath))
+        qWarning() << "[TupExportModule::exportIt()] - Could not remove staged video" << stagedPath;
 
     QApplication::restoreOverrideCursor();
 

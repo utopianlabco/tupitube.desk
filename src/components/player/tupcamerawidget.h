@@ -48,6 +48,7 @@
 #include <QLabel>
 #include <QCheckBox>
 #include <QScreen>
+#include <QPushButton>
 
 class TUPITUBE_EXPORT TupCameraWidget : public QFrame
 {
@@ -56,6 +57,7 @@ class TUPITUBE_EXPORT TupCameraWidget : public QFrame
     public:
         TupCameraWidget(TupProject *work, QWidget *parent = nullptr);
         ~TupCameraWidget();
+        void setCollaborativeMode(bool enabled);
 
         void updateFirstFrame();
         QSize sizeHint() const;
@@ -134,6 +136,7 @@ class TUPITUBE_EXPORT TupCameraWidget : public QFrame
         TupCameraStatus *cameraStatus;
         TupProject *project;
         QLabel *projectLabel;
+        QPushButton *editButton;
         int currentSceneIndex;
         QLabel *scaleLabel;
         QSize playerDimension;

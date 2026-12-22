@@ -80,6 +80,7 @@ TupCameraWidget::TupCameraWidget(TupProject *work, QWidget *parent) : QFrame(par
     screenDimension = QSize(desktopWidth, desktopHeight);
 
     project = work;
+    editButton = nullptr;
 
     layout = new QBoxLayout(QBoxLayout::TopToBottom, this);
 
@@ -92,6 +93,12 @@ TupCameraWidget::TupCameraWidget(TupProject *work, QWidget *parent) : QFrame(par
     layout->addSpacing(10);
     addPlayerButtonsBar();
     addStatusPanel();
+}
+
+void TupCameraWidget::setCollaborativeMode(bool enabled)
+{
+    if (editButton)
+        editButton->setVisible(!enabled);
 }
 
 TupCameraWidget::~TupCameraWidget()
@@ -158,7 +165,7 @@ void TupCameraWidget::addVideoHeader()
     scaleLayout->setAlignment(Qt::AlignCenter);
     scaleLayout->addWidget(scaleLabel);
 
-    QPushButton *editButton = new QPushButton();
+    editButton = new QPushButton();
     editButton->setIcon(QIcon(ICONS_DIR + "edit_sign.png"));
     editButton->setFocusPolicy(Qt::NoFocus);
     editButton->setToolTip(tr("Edit Project Information"));

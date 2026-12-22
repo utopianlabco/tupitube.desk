@@ -598,6 +598,7 @@ void TupMainWindow::setWorkSpace(const QStringList &users)
 
         // TupCamera Widget
         cameraWidget = new TupCameraWidget(m_projectManager->getProject());
+        cameraWidget->setCollaborativeMode(isNetworked);
         setupCameraConnections();
         // Player widget must be hidden while the Player tab is not visible
         cameraWidget->setVisible(false);

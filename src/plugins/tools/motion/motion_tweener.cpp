@@ -1124,14 +1124,7 @@ void MotionTweener::applyTween()
                     representativeId = objectId;
                     representativeIndex = index;
                 }
-                qWarning() << "[P05-B03-TRACE-v1] local-apply"
-                           << "existing" << tweenAlreadyExists << "object" << objectId
-                           << "tween" << tweenId << "frameIndex" << initFrame
-                           << "pos" << item->pos() << "transform" << item->transform()
-                           << "sceneTransform" << item->sceneTransform()
-                           << "pivot" << item->transformOriginPoint()
-                           << "rotation" << item->rotation() << "scale" << item->scale()
-                           << "sceneBounds" << item->sceneBoundingRect();
+
                 const QString targetTweenXml = configPanel->tweenToXml(
                     initScene, initLayer, initFrame, tweenId, item->pos(), route);
                 if (unchangedExistingTween && type == TupLibraryObject::Item) {

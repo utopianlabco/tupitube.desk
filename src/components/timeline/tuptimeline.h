@@ -120,6 +120,13 @@ class TUPITUBE_EXPORT TupTimeLine : public TupModuleWidgetBase
         TupProject *project;
         TupLibrary *library;
         QString frameSelection;
+        int copiedSceneIndex;
+        bool handlingFrameResponse;
+        bool hasLastSelectRequest;
+        int lastSelectScene;
+        int lastSelectLayer;
+        int lastSelectFrame;
+        QString lastSelectSelection;
         bool doSelection;
         QDoubleSpinBox *opacitySpinBox;
         QPushButton *audioScrubbingButton;

@@ -427,6 +427,27 @@ QString updateTweenPathRestoreOriginalCommandIdFromRequestXml(const QString &xml
     return QString();
 }
 
+QString normalizedSelectRequestSignature(const TupProjectRequest &request)
+{
+    const QString xml = request.getXml().trimmed();
+    if (xml.isEmpty())
+        return QString();
+
+    QDomDocument document;
+    if (!document.setContent(xml))
+        return xml;
+
+    QDomElement root = document.documentElement();
+    if (root.isNull() || root.tagName() != QStringLiteral("project_request"))
+        return xml;
+
+    // Transport metadata must not affect duplicate detection.
+    root.removeAttribute(QStringLiteral("command_id"));
+    root.removeAttribute(QStringLiteral("depends_on"));
+    root.removeAttribute(QStringLiteral("base_revision"));
+    return canonicalRepresentationElement(root);
+}
+
 TupNetProjectManagerHandler::TupNetProjectManagerHandler(QObject *parent) : TupAbstractProjectHandler(parent)
 {    
     #ifdef TUP_DEBUG
@@ -473,6 +494,8 @@ TupNetProjectManagerHandler::TupNetProjectManagerHandler(QObject *parent) : TupA
     authoritativeSnapshotRecoveryRequired = false;
     snapshotRecoveryRevision = -1;
     snapshotReconciliationCommands.clear();
+    hasLastForwardedSelectSignature = false;
+    lastForwardedSelectSignature.clear();
     
     communicationModule = new QTabWidget;
 
@@ -607,6 +630,28 @@ void TupNetProjectManagerHandler::handleProjectRequest(const TupProjectRequest *
         return;
     }
 
+    const bool isSelectRequest =
+        request->getActionId() == TupProjectRequest::Select;
+    const QString selectSignature =
+        isSelectRequest ? normalizedSelectRequestSignature(*request) : QString();
+
+    if (isSelectRequest && hasLastForwardedSelectSignature
+            && !selectSignature.isEmpty()
+            && selectSignature == lastForwardedSelectSignature) {
+#ifdef TUP_DEBUG
+        qWarning()
+            << "[TupNetProjectManagerHandler::handleProjectRequest()]"
+            << "Dropped duplicate Select request at transport boundary."
+            << "Command:" << request->getCommandId();
+#endif
+        return;
+    }
+
+    if (!isSelectRequest) {
+        hasLastForwardedSelectSignature = false;
+        lastForwardedSelectSignature.clear();
+    }
+
     if (project && request->getActionId() == TupProjectRequest::Convert) {
         TupRequestParser requestParser;
         if (requestParser.parse(request->getXml())) {
@@ -676,6 +721,11 @@ void TupNetProjectManagerHandler::handleProjectRequest(const TupProjectRequest *
     emit sendCommand(request, true);
 
     socket->send(outboundRequest.getXml());
+
+    if (isSelectRequest) {
+        hasLastForwardedSelectSignature = !selectSignature.isEmpty();
+        lastForwardedSelectSignature = selectSignature;
+    }
 }
 
 void TupNetProjectManagerHandler::requestAuthoritativeConvertRestore(
@@ -1498,6 +1548,22 @@ bool TupNetProjectManagerHandler::commandExecuted(TupProjectResponse *response)
         socket->send(request.getXml());
     }
 
+    // After a local CopySelection succeeds, broadcast the clipboard coords
+    // so all collaborators can populate their local copy buffers.
+    if (!response->external()
+            && response->getMode() == TupProjectResponse::Do
+            && response->getPart() == TupProjectRequest::Frame
+            && response->originalAction() == TupProjectRequest::CopySelection) {
+        TupFrameResponse *frameResp = static_cast<TupFrameResponse *>(response);
+        QString selection = frameResp->getArg().toString();
+        QStringList params = selection.split(",");
+        if (params.count() == 4) {
+            sendClipboardSync(frameResp->getSceneIndex(),
+                              params.at(0).toInt(), params.at(1).toInt(),
+                              params.at(2).toInt(), params.at(3).toInt());
+        }
+    }
+
     return true;
 }
 
@@ -1552,6 +1618,8 @@ void TupNetProjectManagerHandler::initialize(TupProjectManagerParams *parameters
     authoritativeSnapshotRecoveryRequired = false;
     snapshotRecoveryRevision = -1;
     snapshotReconciliationCommands.clear();
+    hasLastForwardedSelectSignature = false;
+    lastForwardedSelectSignature.clear();
 
     #ifdef TUP_DEBUG
         QString server = netParams->server() + ":" + QString::number(netParams->port());
@@ -1595,6 +1663,8 @@ bool TupNetProjectManagerHandler::setupNewProject(TupProjectManagerParams *param
 bool TupNetProjectManagerHandler::closeProject()
 {
     projectIsOpen = false;
+    hasLastForwardedSelectSignature = false;
+    lastForwardedSelectSignature.clear();
     closeConnection();
 
     return TupAbstractProjectHandler::closeProject();
@@ -1987,6 +2057,26 @@ void TupNetProjectManagerHandler::handlePackage(const QString &root, const QStri
                    TOsd::self()->display(TOsd::Info, message);
                    notices->addMessage(message);
                    emit newMessageReceived(1); // 1 = notice message
+               }
+    } else if (root == "clipboard_sync") {
+               // A collaborator performed a copy: populate our local copy buffers
+               // by running CopySelection locally against our own project data.
+               QDomDocument doc;
+               if (doc.setContent(package)) {
+                   QDomElement el = doc.documentElement();
+                   int sceneIndex  = el.attribute("scene").toInt();
+                   int firstLayer  = el.attribute("firstLayer").toInt();
+                   int lastLayer   = el.attribute("lastLayer").toInt();
+                   int firstFrame  = el.attribute("firstFrame").toInt();
+                   int lastFrame   = el.attribute("lastFrame").toInt();
+                   QString selection = QString("%1,%2,%3,%4")
+                       .arg(firstLayer).arg(lastLayer).arg(firstFrame).arg(lastFrame);
+                   TupProjectRequest request = TupRequestBuilder::createFrameRequest(
+                       sceneIndex, firstLayer, firstFrame,
+                       TupProjectRequest::CopySelection, selection);
+                   // Mark as external so it only populates the local buffer
+                   // without triggering another clipboard_sync broadcast.
+                   emit sendCommand(&request, false);
                }
     } else if (root == "project_storyboard_update") {
                // qDebug() << "TupNetProjectManagerHandler::handlePackage() - Updating the storyboard...";
@@ -3387,6 +3477,14 @@ void TupNetProjectManagerHandler::sendChatMessage(const QString &message)
     sendPackage(package);
 }
 
+void TupNetProjectManagerHandler::sendClipboardSync(int sceneIndex,
+                                                    int firstLayer, int lastLayer,
+                                                    int firstFrame, int lastFrame)
+{
+    TupClipboardSyncPackage package(sceneIndex, firstLayer, lastLayer, firstFrame, lastFrame);
+    sendPackage(package);
+}
+
 void TupNetProjectManagerHandler::connectionLost()
 {
 #ifdef TUP_DEBUG
@@ -4438,6 +4536,8 @@ void TupNetProjectManagerHandler::closeConnection()
     authoritativeSnapshotRecoveryRequired = false;
     snapshotRecoveryRevision = -1;
     snapshotReconciliationCommands.clear();
+    hasLastForwardedSelectSignature = false;
+    lastForwardedSelectSignature.clear();
 
     if (socket && socket->isOpen())
         socket->close();

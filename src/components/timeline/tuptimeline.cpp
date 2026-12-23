@@ -46,8 +46,33 @@
 #include "tapplicationproperties.h"
 
 #include <QList>
+#include <QScopedValueRollback>
 
 #define RETURN_IF_NOT_LIBRARY if (!library) return;
+
+namespace {
+class TimelineSelectionSignalGuard
+{
+    public:
+        explicit TimelineSelectionSignalGuard(TupTimeLineTable *table) : m_table(table), m_previous(false)
+        {
+            if (m_table) {
+                m_previous = m_table->selectionSignalSuppressed();
+                m_table->setSelectionSignalSuppressed(true);
+            }
+        }
+
+        ~TimelineSelectionSignalGuard()
+        {
+            if (m_table)
+                m_table->setSelectionSignalSuppressed(m_previous);
+        }
+
+    private:
+        TupTimeLineTable *m_table;
+        bool m_previous;
+};
+}
 
 TupTimeLine::TupTimeLine(TupProject *projectData, QWidget *parent) : TupModuleWidgetBase(parent, "TupTimeLine")
 {
@@ -61,6 +86,12 @@ TupTimeLine::TupTimeLine(TupProject *projectData, QWidget *parent) : TupModuleWi
     project = projectData;
     library = project->getLibrary();
     currentTable = nullptr;
+    copiedSceneIndex = -1;
+    handlingFrameResponse = false;
+    hasLastSelectRequest = false;
+    lastSelectScene = -1;
+    lastSelectLayer = -1;
+    lastSelectFrame = -1;
     doSelection = false;
     localSceneMove = false;
     audioScrubbingEnabled = false;
@@ -527,6 +558,9 @@ void TupTimeLine::frameResponse(TupFrameResponse *response)
     int sceneIndex = response->getSceneIndex();
     TupTimeLineTable *framesTable = this->framesTable(sceneIndex);
     if (framesTable) {
+        TimelineSelectionSignalGuard selectionGuard(framesTable);
+        QScopedValueRollback<bool> frameResponseGuard(handlingFrameResponse, true);
+
         int layerIndex = response->getLayerIndex();
         int frameIndex = response->getFrameIndex();
 
@@ -534,6 +568,17 @@ void TupTimeLine::frameResponse(TupFrameResponse *response)
             case TupProjectRequest::Add:
               {
                   framesTable->insertFrame(layerIndex);
+
+                  TupScene *scene = project->sceneAt(sceneIndex);
+                  if (scene) {
+                      int targetFrame = frameIndex;
+                      int lastFrame = framesTable->lastFrameByLayer(layerIndex);
+                      if (targetFrame < 0 || targetFrame > lastFrame)
+                          targetFrame = lastFrame;
+
+                      framesTable->updateFrameState(layerIndex, targetFrame,
+                                                   scene->frameIsEmpty(layerIndex, targetFrame));
+                  }
               }
             break;
             case TupProjectRequest::Remove:
@@ -550,8 +595,11 @@ void TupTimeLine::frameResponse(TupFrameResponse *response)
                       if (layerIndex == currentLayerIndex) {
                           int lastFrame = framesTable->lastFrameByLayer(layerIndex);
                           // If current frame index is now invalid (> lastFrame), adjust
-                          if (currentFrameIndex > lastFrame && lastFrame >= 0)
+                          if (currentFrameIndex > lastFrame && lastFrame >= 0) {
+                              framesTable->blockSignals(true);
                               framesTable->selectFrame(layerIndex, lastFrame);
+                              framesTable->blockSignals(false);
+                          }
                       }
                       return;
                   }
@@ -564,7 +612,9 @@ void TupTimeLine::frameResponse(TupFrameResponse *response)
                               framesTable->removeFrame(layerIndex, frameIndex);
                               frameIndex--;
                           }
+                          framesTable->blockSignals(true);
                           framesTable->selectFrame(layerIndex, frameIndex);
+                          framesTable->blockSignals(false);
                       } else { // When the item deleted is not the last one
                           framesTable->removeFrame(layerIndex, frameIndex);
                       }
@@ -625,13 +675,17 @@ void TupTimeLine::frameResponse(TupFrameResponse *response)
                   QString selection = response->getArg().toString();
                   selectedLayer = layerIndex;
 
-                  framesTable->selectFrame(layerIndex, frameIndex, selection);
+                                    framesTable->blockSignals(true);
+                                    framesTable->selectFrame(layerIndex, frameIndex, selection);
+                                    framesTable->blockSignals(false);
               }
             break;
             case TupProjectRequest::CopySelection:
               {
-                  if (response->getMode() == TupProjectResponse::Do)
+                                    if (response->getMode() == TupProjectResponse::Do) {
                       frameSelection = response->getArg().toString();
+                                            copiedSceneIndex = sceneIndex;
+                                    }
               }
             break;
             case TupProjectRequest::PasteSelection:
@@ -639,6 +693,8 @@ void TupTimeLine::frameResponse(TupFrameResponse *response)
                   if (!frameSelection.isEmpty()) {
                       QString selection = response->getArg().toString();
                       QStringList params = selection.split(",");
+                      if (params.count() == 5)
+                          params = params.mid(1, 4);
                       if (params.count() == 4) {
                           QList<int> coords;
                           foreach(QString item, params)
@@ -646,10 +702,15 @@ void TupTimeLine::frameResponse(TupFrameResponse *response)
 
                           int layers = coords.at(1) - coords.at(0) + 1;
                           int frames = coords.at(3) - coords.at(2) + 1;
-                          if (response->getMode() == TupProjectResponse::Do || response->getMode() == TupProjectResponse::Redo)
+                          if (response->getMode() == TupProjectResponse::Do || response->getMode() == TupProjectResponse::Redo) {
                               framesTable->pasteFrameSelection(layerIndex, frameIndex, layers, frames);
-                          else
+                              // Keep the UI in sync with actual model frame occupancy.
+                              for (int l = layerIndex; l < layerIndex + layers; l++) {
+                                  reconcileLayerFramesFromProject(sceneIndex, l);
+                              }
+                          } else {
                               framesTable->removeFrameSelection(layerIndex, frameIndex, layers, frames);
+                          }
                       }
                   }
               }
@@ -1123,6 +1184,9 @@ void TupTimeLine::requestLayerRenameAction(int layerIndex, const QString &name)
 
 void TupTimeLine::requestFrameSelection(int layerIndex, int frameIndex)
 {
+    if (handlingFrameResponse)
+        return;
+
     #ifdef TUP_DEBUG
         qDebug() << "[TupTimeLine::requestFrameSelection()] - layerIndex, frameIndex -> ("
                  << layerIndex << ", " << frameIndex << ")";
@@ -1157,9 +1221,33 @@ void TupTimeLine::requestFrameSelection(int layerIndex, int frameIndex)
                         + QString::number(frameIndex) + "," + QString::number(frameIndex);
         }
 
+        // Drop response echoes that keep re-sending the same selection block.
+        if (hasLastSelectRequest
+                && lastSelectScene == sceneIndex
+                && lastSelectLayer == layerIndex
+                && lastSelectSelection == selection) {
+            if (frameIndex == lastSelectFrame)
+                return;
+
+            if (coords.count() == 4) {
+                const int first = coords.at(2);
+                const int last = coords.at(3);
+                const bool currentInside = frameIndex >= first && frameIndex <= last;
+                const bool previousInside = lastSelectFrame >= first && lastSelectFrame <= last;
+                if (currentInside && previousInside)
+                    return;
+            }
+        }
+
         TupProjectRequest request = TupRequestBuilder::createFrameRequest(sceneIndex, layerIndex,
                                                        frameIndex, TupProjectRequest::Select, selection);
         emit requestTriggered(&request);
+
+        hasLastSelectRequest = true;
+        lastSelectScene = sceneIndex;
+        lastSelectLayer = layerIndex;
+        lastSelectFrame = frameIndex;
+        lastSelectSelection = selection;
 
         // Audio scrubbing
         if (audioScrubbingEnabled && frameIndex != scrubFrame) {
@@ -1307,6 +1395,8 @@ void TupTimeLine::requestCopyFrameSelection()
     if (coords.count() == 4) {
         QString selection = QString::number(coords.at(0)) + "," + QString::number(coords.at(1)) + ","
                             + QString::number(coords.at(2)) + "," + QString::number(coords.at(3));
+        frameSelection = selection;
+        copiedSceneIndex = sceneIndex;
 
         TupProjectRequest request = TupRequestBuilder::createFrameRequest(sceneIndex, layerIndex, currentFrame,
                                                                           TupProjectRequest::CopySelection, selection);
@@ -1320,9 +1410,14 @@ void TupTimeLine::requestPasteSelectionInCurrentFrame()
         int sceneIndex = scenesContainer->currentIndex();
         int layerIndex = framesTable(sceneIndex)->currentLayer();
         int currentFrame = framesTable(sceneIndex)->currentColumn();
+        int sourceScene = copiedSceneIndex;
+        if (sourceScene < 0)
+            sourceScene = sceneIndex;
+        QString pasteSelection = QString::number(sourceScene) + "," + frameSelection;
 
         TupProjectRequest request = TupRequestBuilder::createFrameRequest(sceneIndex, layerIndex, currentFrame,
-                                                                          TupProjectRequest::PasteSelection);
+                                                                          TupProjectRequest::PasteSelection,
+                                                                          pasteSelection);
         emit requestTriggered(&request);
     }
 }

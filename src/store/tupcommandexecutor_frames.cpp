@@ -511,6 +511,58 @@ bool TupCommandExecutor::pasteFrameSelection(TupFrameResponse *response)
     int sceneIndex = response->getSceneIndex();
     int layerIndex = response->getLayerIndex();
     int pos = response->getFrameIndex();
+    int sourceSceneIndex = sceneIndex;
+    bool hasSourceScene = false;
+
+    // Collaborative fallback: rebuild clipboard state from selection coordinates
+    // carried in the response/request arg when the in-memory copy buffer is empty.
+    if (copyParams.count() != 4) {
+        QString selection = response->getArg().toString();
+        QStringList params = selection.split(",");
+        QStringList coords;
+        if (params.count() == 5) {
+            sourceSceneIndex = params.at(0).toInt();
+            hasSourceScene = true;
+            coords = params.mid(1, 4);
+        } else if (params.count() == 4) {
+            coords = params;
+        }
+
+        if (coords.count() == 4) {
+            TupScene *sourceScene = project->sceneAt(sourceSceneIndex);
+            if (sourceScene) {
+                selectionFramesCopy.clear();
+                int initLayer = coords.at(0).toInt();
+                int endLayer = coords.at(1).toInt();
+                int initFrame = coords.at(2).toInt();
+                int endFrame = coords.at(3).toInt();
+
+                bool ok = true;
+                for (int i = initLayer; i <= endLayer && ok; i++) {
+                    TupLayer *layer = sourceScene->layerAt(i);
+                    if (!layer) {
+                        ok = false;
+                        break;
+                    }
+                    for (int j = initFrame; j <= endFrame; j++) {
+                        TupFrame *frame = layer->frameAt(j);
+                        if (!frame) {
+                            ok = false;
+                            break;
+                        }
+                        QDomDocument doc;
+                        doc.appendChild(frame->toXml(doc));
+                        selectionFramesCopy << doc.toString();
+                    }
+                }
+
+                if (ok)
+                    copyParams = coords;
+                else
+                    selectionFramesCopy.clear();
+            }
+        }
+    }
 
     if (copyParams.count() == 4) {
         int layerLimit = layerIndex + (copyParams.at(1).toInt() - copyParams.at(0).toInt()) + 1;
@@ -568,8 +620,12 @@ bool TupCommandExecutor::pasteFrameSelection(TupFrameResponse *response)
                 }
             }
 
-            response->setArg(copyParams.at(0) + "," + copyParams.at(1) + "," 
-                             + copyParams.at(2) + "," + copyParams.at(3));
+            QString responseSelection = copyParams.at(0) + "," + copyParams.at(1) + ","
+                                      + copyParams.at(2) + "," + copyParams.at(3);
+            if (hasSourceScene)
+                responseSelection = QString::number(sourceSceneIndex) + "," + responseSelection;
+
+            response->setArg(responseSelection);
             emit responsed(response);
             return true;
         }

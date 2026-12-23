@@ -136,6 +136,14 @@ class TUPITUBE_EXPORT TupExposureSheet : public TupModuleWidgetBase
 
         QList<QString> framesList;
         QList<TupExposureTable::FrameType> statesList;
+        QString frameSelection;
+        int copiedSceneIndex;
+        bool handlingFrameResponse;
+        bool hasLastSelectRequest;
+        int lastSelectScene;
+        int lastSelectLayer;
+        int lastSelectFrame;
+        QString lastSelectSelection;
 
         bool localSceneMove;
         bool audioScrubbingEnabled;

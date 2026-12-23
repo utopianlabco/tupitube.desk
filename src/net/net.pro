@@ -47,6 +47,7 @@ HEADERS += tupnetprojectmanagerparams.h \
            tupackparser.h \
            tupimportprojectpackage.h \
            tupchatpackage.h \
+           tupclipboardsyncpackage.h \
            tupnotice.h \
            tupcollaboratorslist.h \
            # tupnoticepackage.h \
@@ -78,6 +79,7 @@ SOURCES += tupnetprojectmanagerparams.cpp \
            tupackparser.cpp \
            tupimportprojectpackage.cpp \
            tupchatpackage.cpp \
+           tupclipboardsyncpackage.cpp \
            tupnotice.cpp \
            tupcollaboratorslist.cpp \
            # tupnoticepackage.cpp \

@@ -35,6 +35,9 @@
 #include "tuptimelinetable.h"
 #include "tconfig.h"
 
+#include <QSignalBlocker>
+#include <QScopedValueRollback>
+
 ////////// TupTimeLineTableItemDelegate ///////////
 
 class TupTimeLineTableItemDelegate : public QItemDelegate
@@ -207,6 +210,7 @@ TupTimeLineTable::TupTimeLineTable(int index, int fps, QWidget *parent) : QTable
 
     removingLayer = false;
     removingFrame = false;
+    suppressSelectionSignals = false;
 
     setItemDelegate(new TupTimeLineTableItemDelegate(this));
     setSelectionBehavior(QAbstractItemView::SelectItems);
@@ -270,15 +274,31 @@ void TupTimeLineTable::setTableHeaders(int fps)
 
 void TupTimeLineTable::frameSelectionFromRuler(int frameIndex)
 {
+    if (suppressSelectionSignals)
+        return;
+
     emit frameSelected(0, frameIndex);
 }
 
 void TupTimeLineTable::frameSelectionFromLayerHeader(int layerIndex)
 {
+    if (suppressSelectionSignals)
+        return;
+
     if (layersColumn->currentSectionIndex() != layerIndex)
         layersColumn->updateSelection(layerIndex);
 
     emit frameSelected(layerIndex, currentColumn());
+}
+
+void TupTimeLineTable::setSelectionSignalSuppressed(bool suppressed)
+{
+    suppressSelectionSignals = suppressed;
+}
+
+bool TupTimeLineTable::selectionSignalSuppressed() const
+{
+    return suppressSelectionSignals;
 }
 
 void TupTimeLineTable::requestLayerMove(int logicalIndex, int oldLayerIndex, int newLayerIndex)
@@ -565,6 +585,9 @@ void TupTimeLineTable::setAttribute(int layerIndex, int frameIndex, TupTimeLineT
 void TupTimeLineTable::requestFrameSelection(int currentLayerIndex, int currentFrameIndex,
                                              int previousLayerIndex, int previousFrameIndex)
 {
+    if (suppressSelectionSignals)
+        return;
+
     if (!removingLayer) {
         if (removingFrame) {
             removingFrame = false;
@@ -640,6 +663,11 @@ void TupTimeLineTable::mousePressEvent(QMouseEvent *event)
 
 void TupTimeLineTable::mouseMoveEvent(QMouseEvent *event)
 {
+    if (suppressSelectionSignals) {
+        QTableWidget::mouseMoveEvent(event);
+        return;
+    }
+
     QList<int> selection = currentSelection();
 
     for (int j=selection.at(0); j<=selection.at(1); j++) {
@@ -801,10 +829,13 @@ void TupTimeLineTable::leaveEvent(QEvent *event)
 
 void TupTimeLineTable::selectFrame(int layerIndex, int frameIndex)
 {
-    blockSignals(true);
+    QScopedValueRollback<bool> selectionOriginGuard(suppressSelectionSignals, true);
+    QSignalBlocker tableBlocker(this);
+    QSignalBlocker rulerBlocker(horizontalHeader());
+    QSignalBlocker headerBlocker(layersColumn);
+
     setCurrentCell(layerIndex, frameIndex);
     updateLayerHeader(layerIndex);
-    blockSignals(false);
 }
 
 void TupTimeLineTable::selectFrame(int layerIndex, int frameIndex, const QString &selection)
@@ -814,10 +845,14 @@ void TupTimeLineTable::selectFrame(int layerIndex, int frameIndex, const QString
                  << " - frameIndex ->" << frameIndex << " - selection ->" << selection;
     #endif
 
-    blockSignals(true);
+    QScopedValueRollback<bool> selectionOriginGuard(suppressSelectionSignals, true);
+    QSignalBlocker tableBlocker(this);
+    QSignalBlocker selectionBlocker(selectionModel());
+    QSignalBlocker rulerBlocker(horizontalHeader());
+    QSignalBlocker headerBlocker(layersColumn);
+
     setCurrentCell(layerIndex, frameIndex);
     updateLayerHeader(layerIndex);
-    blockSignals(false);
 
     QStringList coords = selection.split(","); 
     if (coords.count() == 4) {

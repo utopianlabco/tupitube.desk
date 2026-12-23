@@ -38,6 +38,8 @@
 #include "tapptheme.h"
 
 #include <QPainterPath>
+#include <QSignalBlocker>
+#include <QScopedValueRollback>
 
 class TUPITUBE_EXPORT TupExposureVerticalHeader: public QHeaderView
 {
@@ -218,6 +220,7 @@ TupExposureTable::TupExposureTable(int fps, QWidget *parent) : QTableWidget(pare
 
     setItemDelegate(new TupExposureItemDelegate(this));
     removingLayer = false;
+    suppressSelectionSignals = false;
 
     QTableWidgetItem *prototype = new QTableWidgetItem();
     prototype->setFlags(Qt::ItemIsSelectable | Qt::ItemIsEditable);
@@ -270,6 +273,9 @@ void TupExposureTable::requestFrameSelection(int currentSelectedRow, int current
                  << "," << currentColumn << " - previous ->" << previousRow << "," << previousColumn;
     #endif
 
+    if (suppressSelectionSignals)
+        return;
+
     if (!removingLayer) {
         QTableWidgetItem *frame = item(currentSelectedRow, currentColumn);
         if (frame) {
@@ -320,7 +326,20 @@ void TupExposureTable::requestLayerMove(int logicalIndex, int oldVisualIndex, in
 
 void TupExposureTable::updateLayerSelection(int layerIndex)
 {
+    if (suppressSelectionSignals)
+        return;
+
     selectFrame(layerIndex, currentRow());
+}
+
+void TupExposureTable::setSelectionSignalSuppressed(bool suppressed)
+{
+    suppressSelectionSignals = suppressed;
+}
+
+bool TupExposureTable::selectionSignalSuppressed() const
+{
+    return suppressSelectionSignals;
 }
 
 QString TupExposureTable::frameName(int layerIndex, int frameIndex)
@@ -407,6 +426,10 @@ void TupExposureTable::selectFrame(int layerIndex, int frameIndex)
                  << layerIndex << "," << frameIndex;
     #endif
 
+    QScopedValueRollback<bool> selectionOriginGuard(suppressSelectionSignals, true);
+    QSignalBlocker tableBlocker(this);
+    QSignalBlocker selectionBlocker(selectionModel());
+
     selectionModel()->clearSelection();
 
     if (header->currentSectionIndex() != layerIndex)
@@ -421,6 +444,10 @@ void TupExposureTable::selectFrame(int layerIndex, int frameIndex, const QString
         qDebug() << "[TupExposureTable::selectFrame()] - layerIndex ->"
                  << layerIndex << " - frameIndex ->" << frameIndex << " - selection ->" << selection;
     #endif
+
+    QScopedValueRollback<bool> selectionOriginGuard(suppressSelectionSignals, true);
+    QSignalBlocker tableBlocker(this);
+    QSignalBlocker selectionBlocker(selectionModel());
 
     selectionModel()->clearSelection();
 

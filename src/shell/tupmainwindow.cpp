@@ -446,6 +446,7 @@ void TupMainWindow::createNewNetProject(const QString &title, const QStringList 
     enableToolViews(true);
     setMenuItemsContext(true);
     m_exposureSheet->updateFramesState();
+    m_timeLine->updateFramesState();
     m_exposureSheet->updateSceneAudioButtons();
     m_timeLine->updateSceneAudioButtons();
     m_projectManager->setOpen(true);

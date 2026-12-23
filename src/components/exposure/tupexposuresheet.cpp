@@ -43,6 +43,31 @@
 #include <QPushButton>
 #include <QActionGroup>
 #include <QPixmap>
+#include <QScopedValueRollback>
+
+namespace {
+class ExposureSelectionSignalGuard
+{
+    public:
+        explicit ExposureSelectionSignalGuard(TupExposureTable *table) : m_table(table), m_previous(false)
+        {
+            if (m_table) {
+                m_previous = m_table->selectionSignalSuppressed();
+                m_table->setSelectionSignalSuppressed(true);
+            }
+        }
+
+        ~ExposureSelectionSignalGuard()
+        {
+            if (m_table)
+                m_table->setSelectionSignalSuppressed(m_previous);
+        }
+
+    private:
+        TupExposureTable *m_table;
+        bool m_previous;
+};
+}
 
 TupExposureSheet::TupExposureSheet(QWidget *parent, TupProject *work) : TupModuleWidgetBase(parent, "Exposure Sheet")
 {
@@ -55,6 +80,12 @@ TupExposureSheet::TupExposureSheet(QWidget *parent, TupProject *work) : TupModul
     localRequest = false;
     previousScene = 0;
     previousLayer = 0;
+    copiedSceneIndex = -1;
+    handlingFrameResponse = false;
+    hasLastSelectRequest = false;
+    lastSelectScene = -1;
+    lastSelectLayer = -1;
+    lastSelectFrame = -1;
     localSceneMove = false;
     audioScrubbingEnabled = false;
     scrubFrame = -1;
@@ -129,6 +160,7 @@ TupExposureSheet::~TupExposureSheet()
 
     framesList.clear();
     statesList.clear();
+    frameSelection.clear();
 }
 
 void TupExposureSheet::createMenuForAFrame()
@@ -598,6 +630,8 @@ void TupExposureSheet::requestCopyFrameSelection()
     if (coords.count() == 4) {
         QString selection = QString::number(coords.at(0)) + "," + QString::number(coords.at(1)) + ","
                             + QString::number(coords.at(2)) + "," + QString::number(coords.at(3));
+        frameSelection = selection;
+        copiedSceneIndex = scenesContainer->currentSceneIndex();
 
         TupProjectRequest request = TupRequestBuilder::createFrameRequest(scenesContainer->currentSceneIndex(),
                                                        currentExposureTable->currentLayer(),
@@ -609,11 +643,16 @@ void TupExposureSheet::requestCopyFrameSelection()
 
 void TupExposureSheet::requestPasteSelectionInCurrentFrame()
 {
-    if (!framesList.isEmpty()) {
+    if (!framesList.isEmpty() && !frameSelection.isEmpty()) {
+        int sourceScene = copiedSceneIndex;
+        if (sourceScene < 0)
+            sourceScene = scenesContainer->currentSceneIndex();
+        QString pasteSelection = QString::number(sourceScene) + "," + frameSelection;
         TupProjectRequest request = TupRequestBuilder::createFrameRequest(scenesContainer->currentSceneIndex(),
                                                        currentExposureTable->currentLayer(),
                                                        currentExposureTable->currentFrame(),
-                                                       TupProjectRequest::PasteSelection);
+                                                       TupProjectRequest::PasteSelection,
+                                                       pasteSelection);
         emit requestTriggered(&request);
     }
 }
@@ -670,6 +709,9 @@ void TupExposureSheet::renameFrame(int layerIndex, int frameIndex, const QString
 
 void TupExposureSheet::selectFrame(int layerIndex, int frameIndex)
 {
+    if (handlingFrameResponse)
+        return;
+
     #ifdef TUP_DEBUG
         qDebug() << "[TupExposureSheet::selectFrame()] - sceneIndex, layerIndex, frameIndex ->"
                  << scenesContainer->currentSceneIndex() << layerIndex << "," << frameIndex;
@@ -694,15 +736,41 @@ void TupExposureSheet::selectFrame(int layerIndex, int frameIndex)
                     + QString::number(frameIndex) + "," + QString::number(frameIndex);
     }
 
+    const int sceneIndex = scenesContainer->currentSceneIndex();
+
     TupProjectRequest request = TupRequestBuilder::createFrameRequest(scenesContainer->currentSceneIndex(),
                                                    layerIndex, frameIndex, TupProjectRequest::Select,
                                                    selection);
+
+    // Drop response echoes that keep re-sending the same selection block.
+    if (hasLastSelectRequest
+            && lastSelectScene == sceneIndex
+            && lastSelectLayer == layerIndex
+            && lastSelectSelection == selection) {
+        if (frameIndex == lastSelectFrame)
+            return;
+
+        if (coords.count() == 4) {
+            const int first = coords.at(2);
+            const int last = coords.at(3);
+            const bool currentInside = frameIndex >= first && frameIndex <= last;
+            const bool previousInside = lastSelectFrame >= first && lastSelectFrame <= last;
+            if (currentInside && previousInside)
+                return;
+        }
+    }
+
     emit localRequestTriggered(&request);
+
+    hasLastSelectRequest = true;
+    lastSelectScene = sceneIndex;
+    lastSelectLayer = layerIndex;
+    lastSelectFrame = frameIndex;
+    lastSelectSelection = selection;
 
     // Audio scrubbing: play sound at frame when enabled
     if (audioScrubbingEnabled && frameIndex != scrubFrame) {
         scrubFrame = frameIndex;
-        int sceneIndex = scenesContainer->currentSceneIndex();
         emit playSoundAt(sceneIndex, frameIndex);
     }
 }
@@ -1120,6 +1188,9 @@ void TupExposureSheet::frameResponse(TupFrameResponse *response)
 
     TupExposureTable *table = scenesContainer->getExposureTable(sceneIndex);
     if (table) {
+        ExposureSelectionSignalGuard selectionGuard(table);
+        QScopedValueRollback<bool> frameResponseGuard(handlingFrameResponse, true);
+
         int layerIndex = response->getLayerIndex();
         int frameIndex = response->getFrameIndex();
 
@@ -1391,6 +1462,8 @@ void TupExposureSheet::frameResponse(TupFrameResponse *response)
                   {
                       if (response->getMode() == TupProjectResponse::Do) {
                           QString selection = response->getArg().toString();
+                                                    frameSelection = selection;
+                          copiedSceneIndex = sceneIndex;
                           QStringList params = selection.split(",");
 
                           if (params.count() == 4) {
@@ -1414,6 +1487,8 @@ void TupExposureSheet::frameResponse(TupFrameResponse *response)
                   {
                       QString selection = response->getArg().toString();
                       QStringList params = selection.split(",");
+                      if (params.count() == 5)
+                          params = params.mid(1, 4);
 
                       if (params.count() == 4) {
                           QList<int> coords;

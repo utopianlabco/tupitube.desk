@@ -56,6 +56,7 @@
 #include "tupnetfilemanager.h"
 #include "tupopenpackage.h"
 #include "tupchatpackage.h"
+#include "tupclipboardsyncpackage.h"
 #include "tupnotificationparser.h"
 #include "tupprojectlistparser.h"
 #include "tupprojectparser.h"
@@ -171,6 +172,8 @@ class TUPITUBE_EXPORT TupNetProjectManagerHandler : public TupAbstractProjectHan
 
     private slots:
         void sendChatMessage(const QString &message);
+        void sendClipboardSync(int sceneIndex, int firstLayer, int lastLayer,
+                               int firstFrame, int lastFrame);
         void connectionLost();
         void retryTimedOutCommands();
         void attemptReconnect();
@@ -444,6 +447,8 @@ class TUPITUBE_EXPORT TupNetProjectManagerHandler : public TupAbstractProjectHan
         qint64 snapshotRecoveryRevision;
         QSet<QString> snapshotReconciliationCommands;
         QSet<QString> exhaustedCommandAckIds;
+        bool hasLastForwardedSelectSignature;
+        QString lastForwardedSelectSignature;
         QHash<QString, QString> provisionalCreatedObjectIds;
         QHash<QString, ConvertRestoreContext> convertRestoreContexts;
         QHash<QString, PendingConvertContext> pendingConvertContexts;

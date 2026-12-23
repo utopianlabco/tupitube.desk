@@ -85,6 +85,8 @@ class TUPITUBE_EXPORT TupTimeLineTable : public QTableWidget
         void setLayerName(int layerIndex, const QString &name);
         void selectFrame(int layerIndex, int frameIndex);
         void selectFrame(int layerIndex, int frameIndex, const QString &selection);
+        void setSelectionSignalSuppressed(bool suppressed);
+        bool selectionSignalSuppressed() const;
 
         QList<int> currentSelection();
         int framesCountAtCurrentLayer();
@@ -160,6 +162,7 @@ class TUPITUBE_EXPORT TupTimeLineTable : public QTableWidget
         bool removingLayer;
         bool removingFrame;
         bool isLocalRequest;
+        bool suppressSelectionSignals;
 };
 
 #endif

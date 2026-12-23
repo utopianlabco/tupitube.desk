@@ -97,6 +97,8 @@ class TUPITUBE_EXPORT TupExposureTable : public QTableWidget
 
         void selectFrame(int layerIndex, int frameIndex);
         void selectFrame(int layerIndex, int frameIndex, const QString &selection);
+        void setSelectionSignalSuppressed(bool suppressed);
+        bool selectionSignalSuppressed() const;
         void updateSelection(int layerIndex, int frameIndex);
 
         int layersCount();
@@ -160,6 +162,7 @@ class TUPITUBE_EXPORT TupExposureTable : public QTableWidget
         // QMenu *multipleMenu;
         bool removingLayer;
         bool isLocalRequest;
+        bool suppressSelectionSignals;
         int uiTheme;
         bool isEditing;
 

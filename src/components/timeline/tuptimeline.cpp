@@ -72,6 +72,31 @@ class TimelineSelectionSignalGuard
         TupTimeLineTable *m_table;
         bool m_previous;
 };
+
+bool parseSelectionDimensions(const QString &selection, int *layers, int *frames)
+{
+    if (!layers || !frames)
+        return false;
+
+    const QStringList blocks = selection.split(":");
+    if (blocks.isEmpty())
+        return false;
+
+    const QStringList params = blocks.first().split(",");
+    if (params.count() < 2)
+        return false;
+
+    bool layersOk = false;
+    bool framesOk = false;
+    const int parsedLayers = params.at(0).toInt(&layersOk);
+    const int parsedFrames = params.at(1).toInt(&framesOk);
+    if (!layersOk || !framesOk || parsedLayers <= 0 || parsedFrames < 0)
+        return false;
+
+    *layers = parsedLayers;
+    *frames = parsedFrames;
+    return true;
+}
 }
 
 TupTimeLine::TupTimeLine(TupProject *projectData, QWidget *parent) : TupModuleWidgetBase(parent, "TupTimeLine")
@@ -626,14 +651,27 @@ void TupTimeLine::frameResponse(TupFrameResponse *response)
             case TupProjectRequest::RemoveSelection:
               {
                   QString selection = response->getArg().toString();
+                  int layers = 0;
+                  int frames = 0;
+                  if (!parseSelectionDimensions(selection, &layers, &frames)) {
+#ifdef TUP_DEBUG
+                      qWarning() << "[TupTimeLine::frameResponse()] Invalid RemoveSelection payload:" << selection;
+#endif
+                      doSelection = false;
+                      return;
+                  }
+
                   if (response->getMode() == TupProjectResponse::Do || response->getMode() == TupProjectResponse::Redo) {
-                      QStringList blocks = selection.split(":");
-                      QStringList params = blocks.at(0).split(",");
-                      int layers = params.at(0).toInt();
-                      int frames = params.at(1).toInt();
                       framesTable->removeFrameSelection(layerIndex, frameIndex, layers, frames, doSelection);
+
+                      // Keep timeline frame emptiness/used markers aligned with
+                      // the authoritative model after bulk removal.
+                      for (int l = layerIndex; l < layerIndex + layers; l++)
+                          reconcileLayerFramesFromProject(sceneIndex, l);
                   } else {
                       framesTable->restoreFrameSelection(layerIndex, frameIndex, selection);
+                      for (int l = layerIndex; l < layerIndex + layers; l++)
+                          reconcileLayerFramesFromProject(sceneIndex, l);
                   }
 
                   doSelection = false;

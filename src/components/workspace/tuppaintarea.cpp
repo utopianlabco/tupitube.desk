@@ -328,6 +328,32 @@ void TupPaintArea::frameResponse(TupFrameResponse *response)
     if (!guiScene->userIsDrawing()) {
         switch (response->getAction()) {
             case TupProjectRequest::PasteSelection:
+              {
+                  QString selection = response->getArg().toString();
+                  QStringList params = selection.split(",");
+                  if (params.count() == 5)
+                      params = params.mid(1, 4);
+
+                  int targetFrame = response->getFrameIndex();
+                  if (params.count() == 4) {
+                      int pastedFrames = params.at(3).toInt() - params.at(2).toInt() + 1;
+                      targetFrame += pastedFrames - 1;
+                  }
+
+                  TupScene *scene = guiScene->currentScene();
+                  TupLayer *layer = scene ? scene->layerAt(response->getLayerIndex()) : nullptr;
+                  if (layer && targetFrame >= layer->framesCount())
+                      targetFrame = layer->framesCount() - 1;
+
+                  if (targetFrame >= 0) {
+                      if (guiScene->currentFrameIndex() != targetFrame)
+                          emit frameChanged(targetFrame);
+                      guiScene->setCurrentFrame(response->getLayerIndex(), targetFrame);
+                      if (spaceMode == TupProject::FRAMES_MODE)
+                          guiScene->drawPhotogram(targetFrame, true);
+                  }
+              }
+            break;
             case TupProjectRequest::RemoveSelection:
             case TupProjectRequest::ReverseSelection:
             case TupProjectRequest::Exchange:
@@ -2110,7 +2136,7 @@ void TupPaintArea::importLocalProject(const QString &objectPath, bool onlyLibrar
             }
 
             if (includeLibrary) {
-                // Processing library assets
+                               // Processing library assets
                 TupProjectScanner::Folder libraryAssets = projectScanner->getLibrary();
                 importExternalObjects(tempPath, projectName, scenesSelected, sceneIndexes, libraryFlags,
                                       libraryAssets.objects, "");

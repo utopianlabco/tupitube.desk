@@ -746,6 +746,11 @@ void TupTimeLine::frameResponse(TupFrameResponse *response)
                               for (int l = layerIndex; l < layerIndex + layers; l++) {
                                   reconcileLayerFramesFromProject(sceneIndex, l);
                               }
+                              hasLastSelectRequest = false;
+                              lastSelectScene = -1;
+                              lastSelectLayer = -1;
+                              lastSelectFrame = -1;
+                              lastSelectSelection.clear();
                           } else {
                               framesTable->removeFrameSelection(layerIndex, frameIndex, layers, frames);
                           }
@@ -1520,7 +1525,7 @@ double TupTimeLine::getLayerOpacity(int sceneIndex, int layerIndex)
         #ifdef TUP_DEBUG
             qWarning() << "[TupTimeLine::getLayerOpacity()] - Fatal Error: No scene at index ->"
                        << sceneIndex;
-        #endif
+            #endif
     }
 
     return opacity;

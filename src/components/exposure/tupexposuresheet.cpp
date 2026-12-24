@@ -1501,6 +1501,7 @@ void TupExposureSheet::frameResponse(TupFrameResponse *response)
                           int frameLimit = frameIndex + framesTotal;
 
                           if (response->getMode() == TupProjectResponse::Do || response->getMode() == TupProjectResponse::Redo) {
+                              table->blockSignals(true);
                               int index = 0;
                               for (int i=layerIndex; i<layerLimit; i++) {
                                   if (i < table->layersCount()) {
@@ -1513,9 +1514,14 @@ void TupExposureSheet::frameResponse(TupFrameResponse *response)
                               }
 
                               table->clearSelection();
-                              table->blockSignals(true);
                               table->selectFrame(layerIndex, frameLimit-1);
                               table->blockSignals(false);
+
+                              hasLastSelectRequest = false;
+                              lastSelectScene = -1;
+                              lastSelectLayer = -1;
+                              lastSelectFrame = -1;
+                              lastSelectSelection.clear();
                           } else {
                               removeBlock(table, layerIndex, frameIndex, layersTotal, framesTotal);
                           }
@@ -1866,7 +1872,7 @@ double TupExposureSheet::getLayerOpacity(int sceneIndex, int layerIndex)
         #ifdef TUP_DEBUG
             qDebug() << "[TupExposureSheet::getLayerOpacity()] - Fatal Error: No scene at index ->"
                      << sceneIndex;
-        #endif
+            #endif
     }
 
     return opacity;

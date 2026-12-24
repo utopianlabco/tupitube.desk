@@ -178,7 +178,7 @@ void TupCameraStatus::setCurrentScene(int index)
             scenesCombo->setCurrentIndex(index);
         } else {
             #ifdef TUP_DEBUG
-                qDebug() << "[TupCameraStatus::setCurrentScene()] - Warning: No combo index updated ->" << index;
+                qDebug() << "[TupCameraStatus::setCurrentScene()] - The index belongs to the current scene ->" << index;
             #endif
         }
     } else {

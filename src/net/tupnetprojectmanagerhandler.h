@@ -447,8 +447,6 @@ class TUPITUBE_EXPORT TupNetProjectManagerHandler : public TupAbstractProjectHan
         qint64 snapshotRecoveryRevision;
         QSet<QString> snapshotReconciliationCommands;
         QSet<QString> exhaustedCommandAckIds;
-        bool hasLastForwardedSelectSignature;
-        QString lastForwardedSelectSignature;
         QHash<QString, QString> provisionalCreatedObjectIds;
         QHash<QString, ConvertRestoreContext> convertRestoreContexts;
         QHash<QString, PendingConvertContext> pendingConvertContexts;

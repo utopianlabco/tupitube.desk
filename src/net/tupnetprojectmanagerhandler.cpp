@@ -427,27 +427,6 @@ QString updateTweenPathRestoreOriginalCommandIdFromRequestXml(const QString &xml
     return QString();
 }
 
-QString normalizedSelectRequestSignature(const TupProjectRequest &request)
-{
-    const QString xml = request.getXml().trimmed();
-    if (xml.isEmpty())
-        return QString();
-
-    QDomDocument document;
-    if (!document.setContent(xml))
-        return xml;
-
-    QDomElement root = document.documentElement();
-    if (root.isNull() || root.tagName() != QStringLiteral("project_request"))
-        return xml;
-
-    // Transport metadata must not affect duplicate detection.
-    root.removeAttribute(QStringLiteral("command_id"));
-    root.removeAttribute(QStringLiteral("depends_on"));
-    root.removeAttribute(QStringLiteral("base_revision"));
-    return canonicalRepresentationElement(root);
-}
-
 TupNetProjectManagerHandler::TupNetProjectManagerHandler(QObject *parent) : TupAbstractProjectHandler(parent)
 {    
     #ifdef TUP_DEBUG
@@ -494,8 +473,6 @@ TupNetProjectManagerHandler::TupNetProjectManagerHandler(QObject *parent) : TupA
     authoritativeSnapshotRecoveryRequired = false;
     snapshotRecoveryRevision = -1;
     snapshotReconciliationCommands.clear();
-    hasLastForwardedSelectSignature = false;
-    lastForwardedSelectSignature.clear();
     
     communicationModule = new QTabWidget;
 
@@ -630,26 +607,15 @@ void TupNetProjectManagerHandler::handleProjectRequest(const TupProjectRequest *
         return;
     }
 
-    const bool isSelectRequest =
-        request->getActionId() == TupProjectRequest::Select;
-    const QString selectSignature =
-        isSelectRequest ? normalizedSelectRequestSignature(*request) : QString();
-
-    if (isSelectRequest && hasLastForwardedSelectSignature
-            && !selectSignature.isEmpty()
-            && selectSignature == lastForwardedSelectSignature) {
+    if (request->getActionId() == TupProjectRequest::Select) {
 #ifdef TUP_DEBUG
-        qWarning()
+        qDebug()
             << "[TupNetProjectManagerHandler::handleProjectRequest()]"
-            << "Dropped duplicate Select request at transport boundary."
+            << "Processing local-only Select request (not forwarded)."
             << "Command:" << request->getCommandId();
 #endif
+        emit sendCommand(request, true);
         return;
-    }
-
-    if (!isSelectRequest) {
-        hasLastForwardedSelectSignature = false;
-        lastForwardedSelectSignature.clear();
     }
 
     if (project && request->getActionId() == TupProjectRequest::Convert) {
@@ -721,11 +687,6 @@ void TupNetProjectManagerHandler::handleProjectRequest(const TupProjectRequest *
     emit sendCommand(request, true);
 
     socket->send(outboundRequest.getXml());
-
-    if (isSelectRequest) {
-        hasLastForwardedSelectSignature = !selectSignature.isEmpty();
-        lastForwardedSelectSignature = selectSignature;
-    }
 }
 
 void TupNetProjectManagerHandler::requestAuthoritativeConvertRestore(
@@ -1618,8 +1579,6 @@ void TupNetProjectManagerHandler::initialize(TupProjectManagerParams *parameters
     authoritativeSnapshotRecoveryRequired = false;
     snapshotRecoveryRevision = -1;
     snapshotReconciliationCommands.clear();
-    hasLastForwardedSelectSignature = false;
-    lastForwardedSelectSignature.clear();
 
     #ifdef TUP_DEBUG
         QString server = netParams->server() + ":" + QString::number(netParams->port());
@@ -1663,8 +1622,6 @@ bool TupNetProjectManagerHandler::setupNewProject(TupProjectManagerParams *param
 bool TupNetProjectManagerHandler::closeProject()
 {
     projectIsOpen = false;
-    hasLastForwardedSelectSignature = false;
-    lastForwardedSelectSignature.clear();
     closeConnection();
 
     return TupAbstractProjectHandler::closeProject();
@@ -4536,8 +4493,6 @@ void TupNetProjectManagerHandler::closeConnection()
     authoritativeSnapshotRecoveryRequired = false;
     snapshotRecoveryRevision = -1;
     snapshotReconciliationCommands.clear();
-    hasLastForwardedSelectSignature = false;
-    lastForwardedSelectSignature.clear();
 
     if (socket && socket->isOpen())
         socket->close();

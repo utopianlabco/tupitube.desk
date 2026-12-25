@@ -51,8 +51,8 @@ class TUPITUBE_EXPORT TupExportWidget : public TupExportWizard
     Q_OBJECT
 
     public:
-        enum ExportType { Local, Scene, Frame };
-        TupExportWidget(TupProject *project, QWidget *parent = nullptr, ExportType type = Local, const QString &username = QString(), const QString &password = QString());
+        enum ExportType { LocalExport, AnimationPost, ImagePost };
+        TupExportWidget(TupProject *project, QWidget *parent = nullptr, ExportType type = LocalExport, const QString &username = QString(), const QString &password = QString());
         ~TupExportWidget();
 
         void setProjectParams(const QString &username, const QString &secret, const QString &path);

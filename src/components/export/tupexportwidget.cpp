@@ -39,7 +39,7 @@ TupExportWidget::TupExportWidget(TupProject *work, QWidget *parent, ExportType t
 {
     #ifdef TUP_DEBUG
         qDebug() << "---";
-        qDebug() << "[TupExportWidget()]";
+        qDebug() << "[TupExportWidget()] - export type ->" << type;
     #endif
 
     Q_UNUSED(password)
@@ -48,7 +48,7 @@ TupExportWidget::TupExportWidget(TupProject *work, QWidget *parent, ExportType t
     exportFlag = type;
 
     switch (type) {
-        case Local:
+        case LocalExport:
         {
             setWindowTitle(tr("Export To Video"));
             setWindowIcon(QIcon(THEME_DIR + "icons/export.png"));
@@ -58,7 +58,9 @@ TupExportWidget::TupExportWidget(TupProject *work, QWidget *parent, ExportType t
 
             scenesPage = new TupSceneSelector();
             scenesPage->setScenes(work->getScenes(), work->getFPS());
-            connect(this, SIGNAL(scenesUpdated()), scenesPage, SLOT(updateScenesList()));
+            connect(this, &TupExportWizard::scenesUpdated, this, [=]() {
+                scenesPage->setScenes(project->getScenes(), project->getFPS());
+            });
             addPage(scenesPage);
 
             animationExport = new TupExportModule(work, TupExportModule::Animation, tr("Export To Video File"));
@@ -104,7 +106,7 @@ TupExportWidget::TupExportWidget(TupProject *work, QWidget *parent, ExportType t
             pluginPage->selectFirstPlugin();
         }
         break;
-        case Scene:
+        case AnimationPost:
         {
             bool anonymous = false;
             TCONFIG->beginGroup("Website");
@@ -119,6 +121,7 @@ TupExportWidget::TupExportWidget(TupProject *work, QWidget *parent, ExportType t
             setWindowIcon(QIcon(THEME_DIR + "icons/social_network.png"));
 
             scenesPage = new TupSceneSelector();
+            scenesPage->setFormatType(Animation);
             scenesPage->setScenes(work->getScenes(), work->getFPS());
             connect(this, SIGNAL(scenesUpdated()), scenesPage, SLOT(updateScenesList()));
             addPage(scenesPage);
@@ -132,7 +135,7 @@ TupExportWidget::TupExportWidget(TupProject *work, QWidget *parent, ExportType t
                     videoProperties, SLOT(setScenesIndexes(const QList<int> &)));
         }
         break;
-        case Frame:
+        case ImagePost:
         {
             bool anonymous = false;
             TCONFIG->beginGroup("Website");
@@ -267,7 +270,7 @@ bool TupExportWidget::isComplete()
 void TupExportWidget::updateWindowTitle()
 {
     QString label = tr("Posting...");
-    if (exportFlag == Local)
+    if (exportFlag == LocalExport)
         label = tr("Exporting...");
 
     setWindowTitle(label);

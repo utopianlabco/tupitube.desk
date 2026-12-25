@@ -64,7 +64,7 @@ void TupSceneSelector::resetUI()
 void TupSceneSelector::setFormatType(ExportOutputFormat exportFormat)
 {
     #ifdef TUP_DEBUG
-        qDebug() << "[TupSceneSelector::setFormatType()]";
+        qDebug() << "[TupSceneSelector::setFormatType()] - format ->" << exportFormat;
     #endif
 
     format = exportFormat;
@@ -81,6 +81,8 @@ void TupSceneSelector::setScenes(const QList<TupScene *> &scenesList, int fps)
         qDebug() << "[TupSceneSelector::setScenes()]";
     #endif
 
+    QList<int> selectedIndexes = m_selector->selectedIndexes();
+
     scenes = scenesList;
     duration = 0;
     sceneDuration.clear();
@@ -93,40 +95,48 @@ void TupSceneSelector::setScenes(const QList<TupScene *> &scenesList, int fps)
         return;
     }
 
-    if (scenes.count() > 1) {
-        int pos = 1;
-        foreach (TupScene *scene, scenes) {
-            #ifdef TUP_DEBUG
-                qDebug() << "[TupSceneSelector::setScenes()] - Adding scene ->" << scene->getSceneName();
-            #endif
+    int pos = 1;
+    foreach (TupScene *scene, scenes) {
+        #ifdef TUP_DEBUG
+            qDebug() << "[TupSceneSelector::setScenes()] - Adding scene ->" << scene->getSceneName();
+        #endif
 
-            sceneDuration << static_cast<double>(scene->framesCount()) / static_cast<double>(fps);
-            m_selector->addItem(QString("%1: ").arg(pos) + scene->getSceneName());
-            pos++;
+        sceneDuration << static_cast<double>(scene->framesCount()) / static_cast<double>(fps);
+        m_selector->addItem(QString("%1: ").arg(pos) + scene->getSceneName());
+        pos++;
+    }
+
+    if (scenes.count() == 1) {
+        TupScene *scene = scenes.first();
+        m_selector->addSelectedItem(QString("1: ") + scene->getSceneName());
+        duration = sceneDuration.first();
+    } else {
+        foreach (int index, selectedIndexes) {
+            if (index >= 0 && index < scenes.count())
+                m_selector->addSelectedItem(QString("%1: ").arg(index + 1) + scenes.at(index)->getSceneName());
+        }
+
+        if (format == Animation) {
+            duration = 0;
+            foreach (int index, m_selector->selectedIndexes()) {
+                if (index >= 0 && index < sceneDuration.size())
+                    duration += sceneDuration.at(index);
+            }
+        } else {
+            duration = sceneDuration.first();
         }
 
         m_selector->selectFirstItem();
-        duration = static_cast<double>(scenes.first()->framesCount()) / static_cast<double>(fps);
-
-        #ifdef TUP_DEBUG
-            qDebug() << "[TupSceneSelector::setScenes()] - Available scenes ->" << (pos - 1);
-            qDebug() << "[TupSceneSelector::setScenes()] - Scene duration ->" << duration;
-        #endif
-    } else {
-        TupScene *scene = scenes.first();
-        m_selector->addItem(QString("1: ") + scene->getSceneName());
-        m_selector->addSelectedItem(QString("1: ") + scene->getSceneName());
-
-        duration = static_cast<double>(scene->framesCount()) / static_cast<double>(fps);
-        sceneDuration << duration;
     }
 
     #ifdef TUP_DEBUG
+        qDebug() << "[TupSceneSelector::setScenes()] - Available scenes ->" << (pos - 1);
         qDebug() << "[TupSceneSelector::setScenes()] - Scene duration ->" << duration;
         qDebug() << "[TupSceneSelector::setScenes()] - duration ->" << QString::number(duration,'f',2);
     #endif
 
     m_selector->updateDurationLabel(QString::number(duration,'f',2));
+    updateState();
 }
 
 void TupSceneSelector::aboutToNextPage()
@@ -140,6 +150,7 @@ void TupSceneSelector::updateState()
 
     #ifdef TUP_DEBUG
         qDebug() << "[TupSceneSelector::updateState()] - selected indexes ->" << indexes;
+        qDebug() << "[TupSceneSelector::updateState()] - format ->" << format;
     #endif
 
     if (format == Animation) {

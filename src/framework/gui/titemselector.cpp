@@ -209,6 +209,10 @@ void TItemSelector::setDurationLabelVisible(bool visible)
 
 void TItemSelector::updateDurationLabel(const QString &duration)
 {
+    #ifdef TUP_DEBUB
+        qDebug() << "TItemSelector::updateDurationLabel() - duration ->" << duration;
+    #endif
+
     QString label = "<b>" + tr("Duration:") + "</b>" + " " + duration + " " + tr("secs");
     durationLabel->setText(label);
 }

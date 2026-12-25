@@ -1999,7 +1999,7 @@ void TupMainWindow::postProject()
                 }        
             }
 
-            exportWidget = new TupExportWidget(m_projectManager->getProject(), this, TupExportWidget::Scene, username, password);
+            exportWidget = new TupExportWidget(m_projectManager->getProject(), this, TupExportWidget::AnimationPost, username, password);
             exportWidget->setProjectParams(username, password, m_filename);
             connect(exportWidget, SIGNAL(isDone()), animationTab, SLOT(updatePaintArea()));
             exportWidget->show();
@@ -2059,7 +2059,7 @@ void TupMainWindow::postFrame(const QString &imagePath)
             QFile file(fileName);
             double fileSize = static_cast<double>(file.size()) / static_cast<double>(1000000);
             if (fileSize < 10) {
-                exportWidget = new TupExportWidget(m_projectManager->getProject(), this, TupExportWidget::Frame);
+                exportWidget = new TupExportWidget(m_projectManager->getProject(), this, TupExportWidget::ImagePost);
                 exportWidget->setProjectParams(username, password, fileName);
                 connect(exportWidget, SIGNAL(isDone()), animationTab, SLOT(updatePaintArea()));
                 exportWidget->show();

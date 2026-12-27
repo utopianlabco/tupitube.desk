@@ -676,7 +676,8 @@ void TupMainWindow::enableVisibilityControls()
 
 void TupMainWindow::updateSoundItems()
 {
-    cameraWidget->updateSoundItems();
+    if (cameraWidget)
+        cameraWidget->updateSoundItems();
     m_exposureSheet->updateSceneAudioButtons();
     m_timeLine->updateSceneAudioButtons();
     if (!isNetworked)
@@ -880,6 +881,10 @@ void TupMainWindow::resetUI()
     setMenuItemsContext(false);
     updateOpenRecentMenu(m_recentProjectsMenu, m_recentProjects);
 
+    if (cameraWidget)
+        disconnectCameraConnections();
+    disconnect(m_libraryWidget, SIGNAL(soundUpdated()), this, SLOT(updateSoundItems()));
+
     if (animationTab)
         animationTab->closeInterface();
 
@@ -891,6 +896,7 @@ void TupMainWindow::resetUI()
         delete playerTab;
         playerTab = nullptr;
     }
+    cameraWidget = nullptr;
 
     if (animationTab) {
         delete animationTab;

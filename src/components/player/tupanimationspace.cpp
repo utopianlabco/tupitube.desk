@@ -56,8 +56,8 @@ TupAnimationSpace::~TupAnimationSpace()
          qDebug() << "[~TupAnimationSpace()]";
     #endif
 
-    playerInterface = nullptr;
     delete playerInterface;
+    playerInterface = nullptr;
 }
 
 void TupAnimationSpace::setCameraWidget(TupProject *project)
@@ -141,6 +141,6 @@ void TupAnimationSpace::clearInterface()
     playerInterface->clearMemory();
     playerInterface->resetPlayerInterface();
 
-    playerInterface = nullptr;
     delete playerInterface;
+    playerInterface = nullptr;
 }

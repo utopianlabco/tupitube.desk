@@ -786,7 +786,8 @@ void TupCameraWidget::updateTimerPanel(int currentFrame)
 
 void TupCameraWidget::updateSoundItems()
 {
-    previewScreen->loadSoundRecords();
+    if (previewScreen)
+        previewScreen->loadSoundRecords();
 }
 
 void TupCameraWidget::infoDialog()
@@ -872,15 +873,19 @@ void TupCameraWidget::resetPlayerInterface()
         qDebug() << "[TupCameraWidget::resetPlayerInterface()]";
     #endif
 
+    if (!previewScreen)
+        return;
+
     previewScreen->releaseAudioResources();
     previewScreen->clearAllScenesPhotograms();
-    previewScreen = nullptr;
     delete previewScreen;
+    previewScreen = nullptr;
 }
 
 void TupCameraWidget::loadSoundRecords()
 {
-    previewScreen->loadSoundRecords();
+    if (previewScreen)
+        previewScreen->loadSoundRecords();
 }
 
 bool TupCameraWidget::removeSoundTrack(const QString &soundKey)

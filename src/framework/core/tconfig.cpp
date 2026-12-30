@@ -266,7 +266,7 @@ QString TConfig::currentGroup()
 
 QStringList TConfig::languages()
 {
-    return {"en", "es", "fr", "pl", "pt", "ru", "uk", "zh_CN", "zh_TW"};
+    return {"en", "es", "fr", "ja", "nl", "pl", "pt", "ru", "uk", "zh_CN", "zh_TW"};
 }
 
 QStringList TConfig::timeRanges()

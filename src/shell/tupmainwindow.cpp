@@ -82,6 +82,7 @@
 #include <QFileOpenEvent>
 #include <QTabBar>
 #include <QTimer>
+#include <QProcess>
 
 TupMainWindow::TupMainWindow(const QString &winKey, const QString &sourceFile) :
                              TabbedMainWindow(winKey, AnimationView), m_projectManager(nullptr),
@@ -89,7 +90,8 @@ TupMainWindow::TupMainWindow(const QString &winKey, const QString &sourceFile) :
                              netProjectManager(nullptr), commandCoordinator(nullptr),
                              m_viewChat(nullptr), m_chatTabWidget(nullptr),
                              m_chatTabHighlighted(false), m_noticesTabHighlighted(false),
-                             m_exposureSheet(nullptr), isSaveDialogOpen(false)
+                             m_exposureSheet(nullptr), cameraWidget(nullptr),
+                             isSaveDialogOpen(false)
 {
     #ifdef TUP_DEBUG
         qDebug() << "[TupMainWindow()]";
@@ -1297,6 +1299,7 @@ void TupMainWindow::uploadProjectToServer()
 void TupMainWindow::preferences()
 {
     TupPreferencesDialog *dialog = new TupPreferencesDialog(this);
+    connect(dialog, SIGNAL(restartRequested()), this, SLOT(restartApplication()), Qt::QueuedConnection);
     dialog->show();
 
     dialog->move(static_cast<int> ((screenWidth - dialog->width()) / 2),
@@ -1306,6 +1309,12 @@ void TupMainWindow::preferences()
         if (animationTab)
             animationTab->updateWorkspace();
     }
+}
+
+void TupMainWindow::restartApplication()
+{
+    restartAfterClose = true;
+    close();
 }
 
 /*
@@ -1324,6 +1333,11 @@ void TupMainWindow::aboutTupiTube()
 void TupMainWindow::openYouTubeChannel()
 {
     QDesktopServices::openUrl(QString("https://www.youtube.com/tupitube"));
+}
+
+void TupMainWindow::openPaypalPage()
+{
+    QDesktopServices::openUrl(QString("https://www.tupitube.com/paypal"));
 }
 
 void TupMainWindow::importPalettes()
@@ -1738,9 +1752,24 @@ void TupMainWindow::closeEvent(QCloseEvent *event)
     }
 
     if (!recoveryExitPending && cancelChanges(ExitApplicationAfterSave)) {
+        if (pendingCloseAction == NoPendingClose)
+            restartAfterClose = false;
         event->ignore();
         return;
     } else {
+        if (restartAfterClose) {
+            QStringList arguments = QCoreApplication::arguments();
+            if (!arguments.isEmpty())
+                arguments.removeFirst();
+            if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments)) {
+                restartAfterClose = false;
+                QMessageBox::warning(this, tr("Restart Failed"),
+                                     tr("TupiTube could not be restarted."));
+                event->ignore();
+                return;
+            }
+        }
+
         QString newsPath = QDir::homePath() + "/." + QCoreApplication::applicationName() + "/twitter.html";
         if (QFile::exists(newsPath)) {
             QFile file(newsPath);

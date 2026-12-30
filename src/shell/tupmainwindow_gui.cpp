@@ -279,6 +279,7 @@ void TupMainWindow::setupMenu()
     setupHelpActions();
     m_helpMenu = new QMenu(tr("&Help"), this);
     menuBar()->addMenu(m_helpMenu);
+    m_helpMenu->addAction(m_actionManager->find("paypal"));
     m_helpMenu->addAction(m_actionManager->find("youtube"));
     m_helpMenu->addAction(m_actionManager->find("check_updates"));
     m_helpMenu->addSeparator();
@@ -443,6 +444,8 @@ void TupMainWindow::setPreferenceActions()
 
 void TupMainWindow::setupHelpActions()
 {
+    new TAction(QPixmap(THEME_DIR + "icons/support_us.png"), tr("Suport Us"), QKeySequence(),
+                        this, SLOT(openPaypalPage()), m_actionManager, "paypal");
     new TAction(QPixmap(THEME_DIR + "icons/youtube.png"), tr("YouTube Tutorials"), QKeySequence(tr("Y")),
                         this, SLOT(openYouTubeChannel()), m_actionManager, "youtube");
     updatesAction = new TAction(QPixmap(THEME_DIR + "icons/updates.png"), tr("Check for Updates"), QKeySequence(),

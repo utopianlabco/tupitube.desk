@@ -39,6 +39,7 @@
 #include "tapptheme.h"
 
 #include <QMessageBox>
+#include <QPushButton>
 
 TupPreferencesDialog::TupPreferencesDialog(QWidget *parent) : TConfigurationDialog(parent)
 {
@@ -87,8 +88,10 @@ void TupPreferencesDialog::apply()
 
             msgBox.setWindowTitle(tr("Preferences Saved"));
             msgBox.setIcon(QMessageBox::Warning);
-            msgBox.setText(tr("Please restart TupiTube to apply the changes."));
-            msgBox.addButton(QString(tr("OK")), QMessageBox::AcceptRole);
+            msgBox.setText(tr("Some changes require a restart to take effect."));
+            QPushButton *restartButton = msgBox.addButton(tr("Restart Now"), QMessageBox::AcceptRole);
+            QPushButton *laterButton = msgBox.addButton(tr("Later"), QMessageBox::RejectRole);
+            msgBox.setDefaultButton(laterButton);
             msgBox.show();
 
             QPair<int, int> dimension = TAlgorithm::screenDimension();
@@ -98,6 +101,8 @@ void TupPreferencesDialog::apply()
                         static_cast<int>((screenHeight - msgBox.height()) / 2));
 
             msgBox.exec();
+            if (msgBox.clickedButton() == restartButton)
+                emit restartRequested();
         } else {
             TOsd::self()->display(TOsd::Info, tr("Preferences saved successfully"));
         }

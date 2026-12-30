@@ -2961,6 +2961,16 @@
        y1="20.75281"
        x2="40.211685"
        y2="16.28406" />
+    <linearGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient8166"
+       id="linearGradient28126"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(8.125,-0.09375)"
+       x1="34.46875"
+       y1="38.534058"
+       x2="34.40625"
+       y2="35.752808" />
   </defs>
   <sodipodi:namedview
      id="base"
@@ -2969,9 +2979,9 @@
      borderopacity="1.0"
      inkscape:pageopacity="0.0"
      inkscape:pageshadow="2"
-     inkscape:zoom="3.4400001"
-     inkscape:cx="-989.3895"
-     inkscape:cy="759.73835"
+     inkscape:zoom="1.7200001"
+     inkscape:cx="-734.593"
+     inkscape:cy="782.26742"
      inkscape:document-units="px"
      inkscape:current-layer="layer1"
      showgrid="false"
@@ -29617,6 +29627,38 @@
              inkscape:export-xdpi="96"
              inkscape:export-ydpi="96" />
         </g>
+      </g>
+    </g>
+    <g
+       id="g9371-8"
+       transform="translate(-1243.6803,-991.38493)"
+       inkscape:export-filename="/home/xtingray/tupitube/sources/tupitube.desk/src/themes/dark/icons/hd/support_us.png"
+       inkscape:export-xdpi="70.790001"
+       inkscape:export-ydpi="70.790001">
+      <g
+         transform="matrix(8.4891828,0,0,8.4891828,19.368477,452.19167)"
+         inkscape:export-ydpi="469.5"
+         inkscape:export-xdpi="469.5"
+         inkscape:export-filename="/home/xtingray/tupitube/sources/tupitube.desk/src/themes/default/icons/new_item.png"
+         id="g4570-9">
+        <path
+           style="fill:#ffffff;fill-opacity:1;stroke:none"
+           d="M 42.796875,33.828125 42.125,33.875 l -0.21875,1.34375 -1.5,-0.515625 -0.3125,0.40625 1.251896,1.278244 -1.15468,2.113951 0.75,0.28125 1.621534,-1.18907 1.3125,1.25 0.932138,-0.296415 -1.200444,-2.109835 1.279355,-1.541973 -0.28125,-0.28125 -1.651674,0.541973 z m 0.0625,1.890625 1.110161,-0.39252 -0.91841,1.063285 0.772097,1.621534 -1.231369,-1.024318 -1.459597,0.775888 0.744639,-1.375 -1.141736,-1.177562 1.415403,0.462603 0.292624,-1.270852 z"
+           id="path4390-2"
+           inkscape:connector-curvature="0"
+           sodipodi:nodetypes="ccccccccccccccccccccccccccc"
+           inkscape:export-filename="/home/xtingray/tupitube/sources/tupitube.desk/src/themes/default/icons/library_object.png"
+           inkscape:export-xdpi="469.50342"
+           inkscape:export-ydpi="469.50342" />
+        <path
+           style="fill:url(#linearGradient28126);fill-opacity:1;stroke:none"
+           d="m 40.484375,34.987182 1.53125,0.4375 0.40625,-1.359375 0.5,1.359375 1.53125,-0.40625 -1.21875,1.40625 0.828125,1.609375 -0.296875,0.28125 -1.171875,-1 -1.28125,0.859375 -0.453125,-0.296875 0.703125,-1.609375 z"
+           id="path4411-4"
+           inkscape:connector-curvature="0"
+           sodipodi:nodetypes="ccccccccccccc"
+           inkscape:export-filename="/home/xtingray/tupitube/sources/tupitube.desk/src/themes/default/icons/library_object.png"
+           inkscape:export-xdpi="469.50342"
+           inkscape:export-ydpi="469.50342" />
       </g>
     </g>
   </g>

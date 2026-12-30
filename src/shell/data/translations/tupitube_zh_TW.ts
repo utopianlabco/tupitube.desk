@@ -12,7 +12,7 @@
         <translation>對不起，只能填充本地對象</translation>
     </message>
     <message>
-        <source>Sorry, Groups can&apos;t be filled yet</source>
+        <source>Sorry, Groups can't be filled yet</source>
         <translation>對不起，尚未填充組。</translation>
     </message>
     <message>
@@ -68,7 +68,22 @@
     </message>
 </context>
 <context>
-    <name>ColorSettings</name>
+    <name>ColoringConfigurator</name>
+    <message>
+        <source>Coloring Tween Properties</source>
+        <translation>變色補間屬性</translation>
+    </message>
+    <message>
+        <source>Tween name is missing!</source>
+        <translation>補間動畫名稱丟失！</translation>
+    </message>
+    <message>
+        <source>Tween name already exists!</source>
+        <translation>補間動畫名稱已存在！</translation>
+    </message>
+</context>
+<context>
+    <name>ColoringSettings</name>
     <message>
         <source>Name</source>
         <translation>名字</translation>
@@ -106,12 +121,12 @@
         <translation>填充類型</translation>
     </message>
     <message>
-        <source>Line Fill</source>
-        <translation>線性填充</translation>
-    </message>
-    <message>
         <source>Internal Fill</source>
         <translation>内部填充</translation>
+    </message>
+    <message>
+        <source>Line Fill</source>
+        <translation>線性填充</translation>
     </message>
     <message>
         <source>Line &amp; Internal Fill</source>
@@ -138,6 +153,14 @@
         <translation>逆向循環</translation>
     </message>
     <message>
+        <source>Basic</source>
+        <translation>基本的</translation>
+    </message>
+    <message>
+        <source>Colors</source>
+        <translation>顏色</translation>
+    </message>
+    <message>
         <source>Save Tween</source>
         <translation>儲存補間動畫</translation>
     </message>
@@ -155,7 +178,7 @@
     </message>
     <message>
         <source>You must select at least one object!</source>
-        <translation>至少要選擇一個對象!口型</translation>
+        <translation>您必須至少選取一個物件！</translation>
     </message>
     <message>
         <source>You must set Tween properties first!</source>
@@ -165,40 +188,76 @@
         <source>Select objects for Tweening first!</source>
         <translation>先為補間動畫選擇對象!</translation>
     </message>
-    <message>
-        <source>Basic</source>
-        <translation>基本的</translation>
-    </message>
-    <message>
-        <source>Colors</source>
-        <translation>顏色</translation>
-    </message>
 </context>
 <context>
-    <name>Configurator</name>
+    <name>ColoringTweener</name>
     <message>
-        <source>Opacity Tween Properties</source>
-        <translation>不透明度補間屬性</translation>
+        <source>Coloring</source>
+        <translation>著色</translation>
     </message>
     <message>
-        <source>Coloring Tween Properties</source>
-        <translation>變色補間屬性</translation>
+        <source>Warning</source>
+        <translation>警告</translation>
     </message>
     <message>
-        <source>Rotation Tween Properties</source>
-        <translation>旋轉補間屬性</translation>
+        <source>The selected items already have this kind of tween assigned.</source>
+        <translation>所選擇的項目已經分配了這種補間動畫。</translation>
     </message>
     <message>
-        <source>Shear Tween Properties</source>
-        <translation>剪切補間屬性</translation>
+        <source>Please, edit the previous tween of these objects.</source>
+        <translation>請編輯這些對象的前一個補間動畫。</translation>
     </message>
     <message>
-        <source>Scale Tween Properties</source>
-        <translation>比例尺補間屬性</translation>
+        <source>Accept</source>
+        <translation>接受</translation>
     </message>
     <message>
-        <source>Motion Tween Properties</source>
-        <translation>動態(Motion)補間屬性</translation>
+        <source>Coloring Tween can't be applied to raster images</source>
+        <translation>著色補間動畫不能應用於柵格影像</translation>
+    </message>
+    <message>
+        <source>Coloring Tween can't be applied to SVG files</source>
+        <translation>著色補間動畫不能應用於SVG文件</translation>
+    </message>
+    <message>
+        <source>Coloring Tween</source>
+        <translation>著色補間動畫</translation>
+    </message>
+    <message>
+        <source>Shift+C</source>
+        <translation>Shift+C</translation>
+    </message>
+    <message>
+        <source>Tween name is missing!</source>
+        <translation>補間動畫名稱丟失！</translation>
+    </message>
+    <message>
+        <source>Coloring tween source frame is unavailable!</source>
+        <translation>著色補間動畫的來源影格無法使用！</translation>
+    </message>
+    <message>
+        <source>Coloring tween rebase currently requires native objects.</source>
+        <translation>目前重新設定著色補間動畫的基準需要使用原生物件。</translation>
+    </message>
+    <message>
+        <source>Coloring tween member could not be resolved.</source>
+        <translation>無法解析著色補間動畫的成員。</translation>
+    </message>
+    <message>
+        <source>Coloring tween member is missing object identity.</source>
+        <translation>著色補間動畫的成員缺少物件識別資訊。</translation>
+    </message>
+    <message>
+        <source>Coloring tween has no native members to rebase.</source>
+        <translation>著色補間動畫沒有可重新設定基準的原生物件成員。</translation>
+    </message>
+    <message>
+        <source>Frame</source>
+        <translation>影格</translation>
+    </message>
+    <message>
+        <source>Tween %1 applied!</source>
+        <translation>補間動畫已套用!</translation>
     </message>
 </context>
 <context>
@@ -398,6 +457,54 @@
         <source>Image Sequence</source>
         <translation>影像序列</translation>
     </message>
+    <message>
+        <source>Invalid image sequence export parameters.</source>
+        <translation>影像序列匯出參數無效。</translation>
+    </message>
+    <message>
+        <source>Could not create image export directory: %1.</source>
+        <translation>無法建立影像匯出資料夾：%1。</translation>
+    </message>
+    <message>
+        <source>Unsupported image sequence format.</source>
+        <translation>不支援此影像序列格式。</translation>
+    </message>
+    <message>
+        <source>Could not open image file %1: %2.</source>
+        <translation>無法開啟影像檔案 %1：%2。</translation>
+    </message>
+    <message>
+        <source>Could not start SVG export to %1.</source>
+        <translation>無法開始將 SVG 匯出至 %1。</translation>
+    </message>
+    <message>
+        <source>Could not finish SVG export to %1: %2.</source>
+        <translation>無法完成將 SVG 匯出至 %1：%2。</translation>
+    </message>
+    <message>
+        <source>Could not allocate image for export.</source>
+        <translation>無法配置用於匯出的影像。</translation>
+    </message>
+    <message>
+        <source>Could not start image sequence rendering.</source>
+        <translation>無法開始影像序列算繪。</translation>
+    </message>
+    <message>
+        <source>Could not finish image sequence rendering.</source>
+        <translation>無法完成影像序列算繪。</translation>
+    </message>
+    <message>
+        <source>Could not save image sequence frame to %1.</source>
+        <translation>無法將影像序列影格儲存至 %1。</translation>
+    </message>
+    <message>
+        <source>Invalid image export parameters.</source>
+        <translation>影像匯出參數無效。</translation>
+    </message>
+    <message>
+        <source>Could not export image to %1.</source>
+        <translation>無法將影像匯出至 %1。</translation>
+    </message>
 </context>
 <context>
     <name>InkSettings</name>
@@ -485,6 +592,21 @@
     </message>
 </context>
 <context>
+    <name>MotionConfigurator</name>
+    <message>
+        <source>Motion Tween Properties</source>
+        <translation>動態(Motion)補間屬性</translation>
+    </message>
+    <message>
+        <source>Tween name is missing!</source>
+        <translation>補間動畫名稱丟失！</translation>
+    </message>
+    <message>
+        <source>Tween name already exists!</source>
+        <translation>補間動畫名稱已存在！</translation>
+    </message>
+</context>
+<context>
     <name>MotionSettings</name>
     <message>
         <source>Name</source>
@@ -545,6 +667,73 @@
     <message>
         <source>Path Thickness:</source>
         <translation>路徑厚度：</translation>
+    </message>
+    <message>
+        <source>Tween name</source>
+        <translation>補間動畫名稱</translation>
+    </message>
+</context>
+<context>
+    <name>MotionTweener</name>
+    <message>
+        <source>Motion</source>
+        <translation>動態(Motion)</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>警告</translation>
+    </message>
+    <message>
+        <source>The selected items already have this kind of tween assigned.</source>
+        <translation>所選擇的項目已經分配了這種補間動畫。</translation>
+    </message>
+    <message>
+        <source>Please, edit the previous tween of these objects.</source>
+        <translation>請編輯這些對象的前一個補間動畫。</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>接受</translation>
+    </message>
+    <message>
+        <source>Motion Tween</source>
+        <translation>動態補間動畫</translation>
+    </message>
+    <message>
+        <source>Shift+W</source>
+        <translation>Shift+W</translation>
+    </message>
+    <message>
+        <source>Tween name is missing!</source>
+        <translation>補間動畫名稱丟失！</translation>
+    </message>
+    <message>
+        <source>Motion tween is no longer available for editing.</source>
+        <translation>此動態補間動畫已無法編輯。</translation>
+    </message>
+    <message>
+        <source>Motion tween source layer is no longer available.</source>
+        <translation>動態補間動畫的來源圖層已無法使用。</translation>
+    </message>
+    <message>
+        <source>Motion tween source frame is no longer available.</source>
+        <translation>動態補間動畫的來源影格已無法使用。</translation>
+    </message>
+    <message>
+        <source>Unable to rebase this Motion tween safely.</source>
+        <translation>無法安全地重新設定此動態補間動畫的基準。</translation>
+    </message>
+    <message>
+        <source>Motion Apply requires a normal vector frame.</source>
+        <translation>套用動態補間動畫需要一般向量影格。</translation>
+    </message>
+    <message>
+        <source>Motion Apply requires valid tween object IDs.</source>
+        <translation>套用動態補間動畫需要有效的補間物件 ID。</translation>
+    </message>
+    <message>
+        <source>Tween %1 applied!</source>
+        <translation>補間動畫已套用!</translation>
     </message>
 </context>
 <context>
@@ -689,6 +878,21 @@
     </message>
 </context>
 <context>
+    <name>OpacityConfigurator</name>
+    <message>
+        <source>Opacity Tween Properties</source>
+        <translation>不透明度補間屬性</translation>
+    </message>
+    <message>
+        <source>Tween name is missing!</source>
+        <translation>補間動畫名稱丟失！</translation>
+    </message>
+    <message>
+        <source>Tween name already exists!</source>
+        <translation>補間動畫名稱已存在！</translation>
+    </message>
+</context>
+<context>
     <name>OpacitySettings</name>
     <message>
         <source>Name</source>
@@ -765,6 +969,65 @@
     <message>
         <source>Select objects for Tweening first!</source>
         <translation>先為補間動畫選擇對象!</translation>
+    </message>
+</context>
+<context>
+    <name>OpacityTweener</name>
+    <message>
+        <source>Opacity</source>
+        <translation>不透明度</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>警告</translation>
+    </message>
+    <message>
+        <source>The selected items already have this kind of tween assigned.</source>
+        <translation>所選擇的項目已經分配了這種補間動畫。</translation>
+    </message>
+    <message>
+        <source>Please, edit the previous tween of these objects.</source>
+        <translation>請編輯這些對象的前一個補間動畫。</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>接受</translation>
+    </message>
+    <message>
+        <source>Opacity Tween</source>
+        <translation>不透明補間動畫</translation>
+    </message>
+    <message>
+        <source>Shift+O</source>
+        <translation>Shift+O</translation>
+    </message>
+    <message>
+        <source>Tween name is missing!</source>
+        <translation>補間動畫名稱丟失！</translation>
+    </message>
+    <message>
+        <source>Opacity tween members require object identities.</source>
+        <translation>不透明度補間動畫的成員必須具有物件識別資訊。</translation>
+    </message>
+    <message>
+        <source>Opacity tween apply payload is empty.</source>
+        <translation>不透明度補間動畫的套用資料為空。</translation>
+    </message>
+    <message>
+        <source>Opacity tween source frame is unavailable!</source>
+        <translation>不透明度補間動畫的來源影格無法使用！</translation>
+    </message>
+    <message>
+        <source>Opacity tween member is missing object identity.</source>
+        <translation>不透明度補間動畫的成員缺少物件識別資訊。</translation>
+    </message>
+    <message>
+        <source>Opacity tween has no members to rebase.</source>
+        <translation>不透明度補間動畫沒有可重新設定基準的成員。</translation>
+    </message>
+    <message>
+        <source>Tween %1 applied!</source>
+        <translation>補間動畫已套用!</translation>
     </message>
 </context>
 <context>
@@ -954,6 +1217,14 @@
         <source>Message from</source>
         <translation>來自</translation>
     </message>
+    <message>
+        <source>Project recovery requires attention</source>
+        <translation>專案復原需要處理</translation>
+    </message>
+    <message>
+        <source>TupiTube found an unresolved project import. The existing project caches have been preserved. To avoid overwriting recoverable data, TupiTube cannot start until the transaction is resolved.</source>
+        <translation>TupiTube 發現尚未解決的專案匯入作業。現有的專案快取已獲保留。為避免覆寫可復原的資料，必須先解決此作業，TupiTube 才能啟動。</translation>
+    </message>
 </context>
 <context>
     <name>RasterBrushesWidget</name>
@@ -1124,6 +1395,21 @@
     </message>
 </context>
 <context>
+    <name>RotationConfigurator</name>
+    <message>
+        <source>Rotation Tween Properties</source>
+        <translation>旋轉補間屬性</translation>
+    </message>
+    <message>
+        <source>Tween name is missing!</source>
+        <translation>補間動畫名稱丟失！</translation>
+    </message>
+    <message>
+        <source>Tween name already exists!</source>
+        <translation>補間動畫名稱已存在！</translation>
+    </message>
+</context>
+<context>
     <name>RotationSettings</name>
     <message>
         <source>Name</source>
@@ -1247,6 +1533,84 @@
     </message>
 </context>
 <context>
+    <name>RotationTweener</name>
+    <message>
+        <source>Rotation</source>
+        <translation>旋轉</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>警告</translation>
+    </message>
+    <message>
+        <source>The selected items already have this kind of tween assigned.</source>
+        <translation>所選擇的項目已經分配了這種補間動畫。</translation>
+    </message>
+    <message>
+        <source>Please, edit the previous tween of these objects.</source>
+        <translation>請編輯這些對象的前一個補間動畫。</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>接受</translation>
+    </message>
+    <message>
+        <source>Rotation Tween</source>
+        <translation>旋轉補間動畫</translation>
+    </message>
+    <message>
+        <source>Shift+R</source>
+        <translation>Shift+R</translation>
+    </message>
+    <message>
+        <source>Tween name is missing!</source>
+        <translation>補間動畫名稱丟失！</translation>
+    </message>
+    <message>
+        <source>Rotation tween members require object identities.</source>
+        <translation>旋轉補間動畫的成員必須具有物件識別資訊。</translation>
+    </message>
+    <message>
+        <source>Rotation tween apply payload is empty.</source>
+        <translation>旋轉補間動畫的套用資料為空。</translation>
+    </message>
+    <message>
+        <source>Rotation tween source frame is unavailable!</source>
+        <translation>旋轉補間動畫的來源影格無法使用！</translation>
+    </message>
+    <message>
+        <source>Rotation tween member is missing object identity.</source>
+        <translation>旋轉補間動畫的成員缺少物件識別資訊。</translation>
+    </message>
+    <message>
+        <source>Rotation tween has no members to rebase.</source>
+        <translation>旋轉補間動畫沒有可重新設定基準的成員。</translation>
+    </message>
+    <message>
+        <source>Tween %1 applied!</source>
+        <translation>補間動畫已套用!</translation>
+    </message>
+</context>
+<context>
+    <name>ScaleConfigurator</name>
+    <message>
+        <source>Scale Tween Properties</source>
+        <translation>比例尺補間屬性</translation>
+    </message>
+    <message>
+        <source>The selected tween is no longer available.</source>
+        <translation>所選的補間動畫已無法使用。</translation>
+    </message>
+    <message>
+        <source>Tween name is missing!</source>
+        <translation>補間動畫名稱丟失！</translation>
+    </message>
+    <message>
+        <source>Tween name already exists!</source>
+        <translation>補間動畫名稱已存在！</translation>
+    </message>
+</context>
+<context>
     <name>ScaleSettings</name>
     <message>
         <source>Name</source>
@@ -1335,6 +1699,65 @@
     <message>
         <source>Select objects for Tweening first!</source>
         <translation>先為補間動畫選擇對象!</translation>
+    </message>
+</context>
+<context>
+    <name>ScaleTweener</name>
+    <message>
+        <source>Scale</source>
+        <translation>縮放</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>警告</translation>
+    </message>
+    <message>
+        <source>The selected items already have this kind of tween assigned.</source>
+        <translation>所選擇的項目已經分配了這種補間動畫。</translation>
+    </message>
+    <message>
+        <source>Please, edit the previous tween of these objects.</source>
+        <translation>請編輯這些對象的前一個補間動畫。</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>接受</translation>
+    </message>
+    <message>
+        <source>Scale Tween</source>
+        <translation>縮放補間動畫</translation>
+    </message>
+    <message>
+        <source>Shift+S</source>
+        <translation>Shift+S</translation>
+    </message>
+    <message>
+        <source>Tween name is missing!</source>
+        <translation>補間動畫名稱丟失！</translation>
+    </message>
+    <message>
+        <source>Scale tween members require object identities.</source>
+        <translation>縮放補間動畫的成員必須具有物件識別資訊。</translation>
+    </message>
+    <message>
+        <source>Scale tween apply payload is empty.</source>
+        <translation>縮放補間動畫的套用資料為空。</translation>
+    </message>
+    <message>
+        <source>Scale tween source frame is unavailable!</source>
+        <translation>縮放補間動畫的來源影格無法使用！</translation>
+    </message>
+    <message>
+        <source>Scale tween member is missing object identity.</source>
+        <translation>縮放補間動畫的成員缺少物件識別資訊。</translation>
+    </message>
+    <message>
+        <source>Scale tween has no members to rebase.</source>
+        <translation>縮放補間動畫沒有可重新設定基準的成員。</translation>
+    </message>
+    <message>
+        <source>Tween %1 applied!</source>
+        <translation>補間動畫已套用!</translation>
     </message>
 </context>
 <context>
@@ -1495,6 +1918,18 @@
         <source>Hide Tips</source>
         <translation>隱藏提示</translation>
     </message>
+    <message>
+        <source>Convert</source>
+        <translation>轉換</translation>
+    </message>
+    <message>
+        <source>Convert to Path</source>
+        <translation>轉換為路徑</translation>
+    </message>
+    <message>
+        <source>Convert the selected rectangle or ellipse to an editable path</source>
+        <translation>將選取的矩形或橢圓轉換為可編輯的路徑</translation>
+    </message>
 </context>
 <context>
     <name>SelectionTool</name>
@@ -1503,12 +1938,27 @@
         <translation>O</translation>
     </message>
     <message>
-        <source>SVG objects can&apos;t be grouped/ungrouped yet</source>
+        <source>SVG objects can't be grouped/ungrouped yet</source>
         <translation>SVG對象還不能群组/解除群組。</translation>
     </message>
     <message>
         <source>Object Selection</source>
         <translation>選取對象</translation>
+    </message>
+</context>
+<context>
+    <name>ShearConfigurator</name>
+    <message>
+        <source>Shear Tween Properties</source>
+        <translation>剪切補間屬性</translation>
+    </message>
+    <message>
+        <source>Tween name is missing!</source>
+        <translation>補間動畫名稱丟失！</translation>
+    </message>
+    <message>
+        <source>Tween name already exists!</source>
+        <translation>補間動畫名稱已存在！</translation>
     </message>
 </context>
 <context>
@@ -1603,6 +2053,65 @@
     </message>
 </context>
 <context>
+    <name>ShearTweener</name>
+    <message>
+        <source>Shear</source>
+        <translation>剪切</translation>
+    </message>
+    <message>
+        <source>Warning</source>
+        <translation>警告</translation>
+    </message>
+    <message>
+        <source>The selected items already have this kind of tween assigned.</source>
+        <translation>所選擇的項目已經分配了這種補間動畫。</translation>
+    </message>
+    <message>
+        <source>Please, edit the previous tween of these objects.</source>
+        <translation>請編輯這些對象的前一個補間動畫。</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>接受</translation>
+    </message>
+    <message>
+        <source>Shear Tween</source>
+        <translation>剪切補間動畫</translation>
+    </message>
+    <message>
+        <source>Shift+H</source>
+        <translation>Shift+H</translation>
+    </message>
+    <message>
+        <source>Tween name is missing!</source>
+        <translation>補間動畫名稱丟失！</translation>
+    </message>
+    <message>
+        <source>Shear tween members require object identities.</source>
+        <translation>傾斜補間動畫的成員必須具有物件識別資訊。</translation>
+    </message>
+    <message>
+        <source>Shear tween apply payload is empty.</source>
+        <translation>傾斜補間動畫的套用資料為空。</translation>
+    </message>
+    <message>
+        <source>Shear tween source frame is unavailable!</source>
+        <translation>傾斜補間動畫的來源影格無法使用！</translation>
+    </message>
+    <message>
+        <source>Shear tween member is missing object identity.</source>
+        <translation>傾斜補間動畫的成員缺少物件識別資訊。</translation>
+    </message>
+    <message>
+        <source>Shear tween has no members to rebase.</source>
+        <translation>傾斜補間動畫沒有可重新設定基準的成員。</translation>
+    </message>
+    <message>
+        <source>Tween %1 applied!</source>
+        <translation>補間動畫已套用!</translation>
+    </message>
+</context>
+<context>
     <name>StepsViewer</name>
     <message>
         <source>Frames</source>
@@ -1620,20 +2129,12 @@
         <translation>復原模式</translation>
     </message>
     <message>
-        <source>There was an issue while saving your project.&lt;br/&gt;Please, select a folder to try to recover it.</source>
-        <translation>當儲存您的專案時發生一個問題.&lt;br/&gt;請選擇另一個目錄去嘗試復原它.</translation>
-    </message>
-    <message>
         <source>Choose another path</source>
         <translation>選擇其他路徑</translation>
     </message>
     <message>
         <source>Folder: </source>
         <translation>目錄: </translation>
-    </message>
-    <message>
-        <source>Make Backup</source>
-        <translation>建立備份</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -1644,8 +2145,20 @@
         <translation>選擇目錄</translation>
     </message>
     <message>
-        <source>Folder doesn&apos;t exist. Please, pick one!</source>
-        <translation>目錄不存在,請重選一個!</translation>
+        <source>TupiTube could not create the normal project package or its automatic recovery copy for &lt;b&gt;%1&lt;/b&gt;.&lt;br/&gt;Choose another folder where TupiTube can preserve an unpacked recovery snapshot.</source>
+        <translation>TupiTube 無法為 &lt;b&gt;%1&lt;/b&gt; 建立一般專案封裝或自動復原副本。&lt;br/&gt;請選擇其他資料夾，讓 TupiTube 能夠保留未封裝的復原快照。</translation>
+    </message>
+    <message>
+        <source>Preserve Recovery Copy</source>
+        <translation>保留復原副本</translation>
+    </message>
+    <message>
+        <source>Please, choose a recovery folder.</source>
+        <translation>請選擇復原資料夾。</translation>
+    </message>
+    <message>
+        <source>The recovery folder cannot be created.</source>
+        <translation>無法建立復原資料夾。</translation>
     </message>
 </context>
 <context>
@@ -1757,7 +2270,7 @@
         <translation>取消</translation>
     </message>
     <message>
-        <source>Don&apos;t show again</source>
+        <source>Don't show again</source>
         <translation>不再顯示</translation>
     </message>
     <message>
@@ -1891,7 +2404,7 @@
         <translation>T</translation>
     </message>
     <message>
-        <source>Sorry, text can&apos;t be empty!</source>
+        <source>Sorry, text can't be empty!</source>
         <translation>抱歉，文字不能為空！</translation>
     </message>
 </context>
@@ -1950,7 +2463,7 @@
         <translation>拍照</translation>
     </message>
     <message>
-        <source>Can&apos;t create pictures directory</source>
+        <source>Can't create pictures directory</source>
         <translation>無法建立圖片目錄</translation>
     </message>
     <message>
@@ -2145,7 +2658,7 @@
         <translation>拍照</translation>
     </message>
     <message>
-        <source>Can&apos;t create pictures directory</source>
+        <source>Can't create pictures directory</source>
         <translation>無法建立圖片目錄</translation>
     </message>
     <message>
@@ -2408,7 +2921,7 @@
         <translation>錯誤：</translation>
     </message>
     <message>
-        <source>Invalid Message. It won&apos;t be sent. Please, don&apos;t use HTML tags</source>
+        <source>Invalid Message. It won't be sent. Please, don't use HTML tags</source>
         <translation>無效訊息。它將不會被傳送。請不要使用HTML標籤</translation>
     </message>
 </context>
@@ -2569,6 +3082,10 @@
         <source>Please, fill in the server address</source>
         <translation>請填寫伺服器位址</translation>
     </message>
+    <message>
+        <source>Please, fill in your username</source>
+        <translation>請填寫您的用戶名</translation>
+    </message>
 </context>
 <context>
     <name>TupCrashWidget</name>
@@ -2577,7 +3094,7 @@
         <translation>可執行的資訊</translation>
     </message>
     <message>
-        <source>What&apos;s happening?</source>
+        <source>What's happening?</source>
         <translation>發生了什麼？</translation>
     </message>
     <message>
@@ -2679,7 +3196,7 @@
         <translation>未偵測到相機</translation>
     </message>
     <message>
-        <source>Can&apos;t export frame as image</source>
+        <source>Can't export frame as image</source>
         <translation>無法將帧动画匯出為影像</translation>
     </message>
     <message>
@@ -2806,7 +3323,7 @@
         <translation>即 </translation>
     </message>
     <message>
-        <source>Images path can&apos;t be unset! Please, choose one.</source>
+        <source>Images path can't be unset! Please, choose one.</source>
         <translation>影像路徑不能取消設定！ 請選擇一個。</translation>
     </message>
     <message>
@@ -2818,7 +3335,7 @@
         <translation>匯出視訊為...</translation>
     </message>
     <message>
-        <source>Fatal Error: Can&apos;t export video</source>
+        <source>Fatal Error: Can't export video</source>
         <translation>嚴重錯誤：無法匯出視訊</translation>
     </message>
     <message>
@@ -2834,7 +3351,7 @@
         <translation>影像序列儲存成功。</translation>
     </message>
     <message>
-        <source>Animation path doesn&apos;t exist! Please, choose another.</source>
+        <source>Animation path doesn't exist! Please, choose another.</source>
         <translation>動畫路徑不存在！請選擇另一個。</translation>
     </message>
     <message>
@@ -2842,7 +3359,7 @@
         <translation>警告!</translation>
     </message>
     <message>
-        <source>Animation path can&apos;t be unset! Please, choose one.</source>
+        <source>Animation path can't be unset! Please, choose one.</source>
         <translation>動畫路徑不能取消設定！ 請選擇一個。</translation>
     </message>
     <message>
@@ -2878,7 +3395,7 @@
         <translation>未設定動畫路徑！請選擇一個</translation>
     </message>
     <message>
-        <source>Images path doesn&apos;t exist! Please, choose another.</source>
+        <source>Images path doesn't exist! Please, choose another.</source>
         <translation>影像路徑不存在！請選擇另一個路徑</translation>
     </message>
     <message>
@@ -2890,7 +3407,7 @@
         <translation>抱歉，匯出嘗試失敗！</translation>
     </message>
     <message>
-        <source>Can&apos;t export project</source>
+        <source>Can't export project</source>
         <translation>無法匯出項目</translation>
     </message>
     <message>
@@ -2922,6 +3439,42 @@ until reaches at least 3 seconds.</source>
     <message>
         <source>Format problem. TupiTube internal error</source>
         <translation>格式問題。 TupiTube 內部錯誤</translation>
+    </message>
+    <message>
+        <source>Video file is in use by another application. Close any preview and try again.</source>
+        <translation>影片檔案正由其他應用程式使用。請關閉所有預覽視窗後再試一次。</translation>
+    </message>
+    <message>
+        <source>No valid scenes or frame rate for export.</source>
+        <translation>沒有可匯出的有效場景或影格速率。</translation>
+    </message>
+    <message>
+        <source>Invalid scene selected for export.</source>
+        <translation>選取的匯出場景無效。</translation>
+    </message>
+    <message>
+        <source>No frames available for export.</source>
+        <translation>沒有可供匯出的影格。</translation>
+    </message>
+    <message>
+        <source>Exported video is missing or empty.</source>
+        <translation>匯出的影片不存在或內容為空。</translation>
+    </message>
+    <message>
+        <source>Could not save exported video to destination.</source>
+        <translation>無法將匯出的影片儲存至目的地。</translation>
+    </message>
+    <message>
+        <source>Export failed.</source>
+        <translation>匯出失敗。</translation>
+    </message>
+    <message>
+        <source>Can't export image sequence</source>
+        <translation>無法匯出影像序列</translation>
+    </message>
+    <message>
+        <source>Image sequence export failed.</source>
+        <translation>影像序列匯出失敗。</translation>
     </message>
 </context>
 <context>
@@ -3083,22 +3636,6 @@ until reaches at least 3 seconds.</source>
 <context>
     <name>TupFileManager</name>
     <message>
-        <source>Information</source>
-        <translation>資訊</translation>
-    </message>
-    <message>
-        <source>A copy of your project was successfully saved at:&lt;br/&gt;&lt;b&gt;%1&lt;/b&gt;</source>
-        <translation>你的專案複本成功儲存在:&lt;br/&gt;&lt;b&gt;%1&lt;/b&gt;</translation>
-    </message>
-    <message>
-        <source>Please, contact TupiTube&apos;s developer team to recovery it. &lt;b&gt;https://www.tupitube.com&lt;/b&gt;</source>
-        <translation>請聯絡绘幻想開發團隊去復原這個 &lt;b&gt;https://www.muvizu.cn&lt;/b&gt;</translation>
-    </message>
-    <message>
-        <source>Sorry, the project &lt;b&gt;%1.tup&lt;/b&gt; couldn&apos;t be recovered.&lt;br/&gt;Please, try to backup your animation files often.</source>
-        <translation>抱歉,這個專案&lt;b&gt;%1.tup&lt;/b&gt;無法復原.&lt;br/&gt;請試著經常備份的動畫檔案.</translation>
-    </message>
-    <message>
         <source>Scene %1</source>
         <translation>場景 %1</translation>
     </message>
@@ -3111,32 +3648,24 @@ until reaches at least 3 seconds.</source>
         <translation>幀 %1</translation>
     </message>
     <message>
-        <source>Can&apos;t save project! (Code %1)</source>
+        <source>Can't save project! (Code %1)</source>
         <translation>無法保存項目！（代碼 %1）</translation>
-    </message>
-    <message>
-        <source>Can&apos;t open project config file!</source>
-        <translation>無法開啟專案設定檔！</translation>
-    </message>
-    <message>
-        <source>Can&apos;t open scene config file!</source>
-        <translation>無法開啟場景設定檔！</translation>
-    </message>
-    <message>
-        <source>Can&apos;t load scene config file!</source>
-        <translation>無法載入場景設定檔！</translation>
-    </message>
-    <message>
-        <source>Can&apos;t read scene config file!</source>
-        <translation>無法讀取場景設定檔！</translation>
-    </message>
-    <message>
-        <source>Can&apos;t find library file!</source>
-        <translation>找不到庫文件！</translation>
     </message>
     <message>
         <source>Library file is corrupted!</source>
         <translation>庫檔案已損壞！</translation>
+    </message>
+    <message>
+        <source>No scene files were found in the recovery snapshot.</source>
+        <translation>復原快照中找不到場景檔案。</translation>
+    </message>
+    <message>
+        <source>Recovery file is missing or empty: %1</source>
+        <translation>復原檔案不存在或內容為空：%1</translation>
+    </message>
+    <message>
+        <source>Recovery XML is invalid: %1</source>
+        <translation>復原 XML 無效：%1</translation>
     </message>
 </context>
 <context>
@@ -3149,11 +3678,11 @@ until reaches at least 3 seconds.</source>
 <context>
     <name>TupGeneralPreferences</name>
     <message>
-        <source>Confirm &quot;Remove object&quot; action from library</source>
+        <source>Confirm "Remove object" action from library</source>
         <translation>確認執行從庫中“移除對象”</translation>
     </message>
     <message>
-        <source>Confirm &quot;Remove scene&quot; action</source>
+        <source>Confirm "Remove scene" action</source>
         <translation>確認執行“移除場景”</translation>
     </message>
     <message>
@@ -3161,7 +3690,7 @@ until reaches at least 3 seconds.</source>
         <translation>確認對話框</translation>
     </message>
     <message>
-        <source>Confirm &quot;Remove frame&quot; action</source>
+        <source>Confirm "Remove frame" action</source>
         <translation>確認執行“移除幀”</translation>
     </message>
     <message>
@@ -3169,7 +3698,7 @@ until reaches at least 3 seconds.</source>
         <translation>自動渲染和播放專案</translation>
     </message>
     <message>
-        <source>Confirm &quot;Remove layer&quot; action</source>
+        <source>Confirm "Remove layer" action</source>
         <translation>確認執行“移除圖層”</translation>
     </message>
     <message>
@@ -3193,7 +3722,7 @@ until reaches at least 3 seconds.</source>
         <translation>暫存檔案</translation>
     </message>
     <message>
-        <source>The CACHE path is the folder where TupiTube creates temporary files while you work on your animation projects.&lt;br/&gt;&lt;b&gt;Note:&lt;/b&gt; Don&apos;t change this parameter unless you know what you are doing.</source>
+        <source>The CACHE path is the folder where TupiTube creates temporary files while you work on your animation projects.&lt;br/&gt;&lt;b&gt;Note:&lt;/b&gt; Don't change this parameter unless you know what you are doing.</source>
         <translation>此暫存路徑是绘幻想運行動畫專案時建立的臨時檔案&lt;br/&gt;&lt;b&gt;備註:&lt;/b&gt; 不要修改此參數除非你知道你在做什麼.</translation>
     </message>
     <message>
@@ -3217,7 +3746,7 @@ until reaches at least 3 seconds.</source>
         <translation>暫存路徑空白. 設定一個路徑!</translation>
     </message>
     <message>
-        <source>Cache path doesn&apos;t exist. Create it!</source>
+        <source>Cache path doesn't exist. Create it!</source>
         <translation>暫存路徑不存在. 建立路徑!</translation>
     </message>
     <message>
@@ -3233,7 +3762,7 @@ until reaches at least 3 seconds.</source>
         <translation>繪幻想證書</translation>
     </message>
     <message>
-        <source>Don&apos;t have a TupiTube account?</source>
+        <source>Don't have a TupiTube account?</source>
         <translation>尚未擁有繪幻想帳號?</translation>
     </message>
     <message>
@@ -3518,11 +4047,11 @@ until reaches at least 3 seconds.</source>
         <translation>項目%1</translation>
     </message>
     <message>
-        <source>Library object&apos;s name is missing!</source>
+        <source>Library object's name is missing!</source>
         <translation>庫的對象名已丟失！</translation>
     </message>
     <message>
-        <source>Object&apos;s name already exists. Pick a new one!</source>
+        <source>Object's name already exists. Pick a new one!</source>
         <translation>對象名已存在。 選一個新的！</translation>
     </message>
     <message>
@@ -3533,7 +4062,7 @@ until reaches at least 3 seconds.</source>
 <context>
     <name>TupLibraryWidget</name>
     <message>
-        <source>Couldn&apos;t create vector directory!</source>
+        <source>Couldn't create vector directory!</source>
         <translation>無法建立矢量目錄！</translation>
     </message>
     <message>
@@ -3641,7 +4170,7 @@ until reaches at least 3 seconds.</source>
         <translation>注意：此任務需耗時一段時間</translation>
     </message>
     <message>
-        <source>Couldn&apos;t create images directory!</source>
+        <source>Couldn't create images directory!</source>
         <translation>無法建立影象目錄！</translation>
     </message>
     <message>
@@ -3669,7 +4198,7 @@ until reaches at least 3 seconds.</source>
         <translation>新增一個對象到庫中</translation>
     </message>
     <message>
-        <source>ERROR: Can&apos;t open file %1. Please, check file permissions and try again.</source>
+        <source>ERROR: Can't open file %1. Please, check file permissions and try again.</source>
         <translation>錯誤：無法打開文件。 請檢查檔案權限並重試。</translation>
     </message>
     <message>
@@ -3697,7 +4226,7 @@ until reaches at least 3 seconds.</source>
         <translation>庫是空的！</translation>
     </message>
     <message>
-        <source>There&apos;s no current selection!</source>
+        <source>There's no current selection!</source>
         <translation>目前無選項！</translation>
     </message>
     <message>
@@ -3713,7 +4242,7 @@ until reaches at least 3 seconds.</source>
         <translation>音頻文件</translation>
     </message>
     <message>
-        <source>It&apos;s an audio file! Please, pick a graphic object</source>
+        <source>It's an audio file! Please, pick a graphic object</source>
         <translation>是音頻文件！ 請選擇一個圖形對象</translation>
     </message>
     <message>
@@ -3721,7 +4250,7 @@ until reaches at least 3 seconds.</source>
         <translation>音頻</translation>
     </message>
     <message>
-        <source>It&apos;s a directory! Please, pick a library object</source>
+        <source>It's a directory! Please, pick a library object</source>
         <translation>是目錄！ 請選擇一個庫對象</translation>
     </message>
     <message>
@@ -3741,7 +4270,7 @@ until reaches at least 3 seconds.</source>
         <translation>選擇一個視頻文件...</translation>
     </message>
     <message>
-        <source>Can&apos;t load video file!</source>
+        <source>Can't load video file!</source>
         <translation>無法加載視頻文件！</translation>
     </message>
     <message>
@@ -3749,7 +4278,7 @@ until reaches at least 3 seconds.</source>
         <translation>正在導入圖像 %1，共 %2</translation>
     </message>
     <message>
-        <source>Couldn&apos;t create temporary directory!</source>
+        <source>Couldn't create temporary directory!</source>
         <translation>無法創建臨時目錄！</translation>
     </message>
     <message>
@@ -3759,6 +4288,14 @@ until reaches at least 3 seconds.</source>
     <message>
         <source>Video file is larger than 10 MB. Too big!</source>
         <translation>視頻文件大於 10 MB。 太大！</translation>
+    </message>
+    <message>
+        <source>The collaborative command coordinator is not available.</source>
+        <translation>協作指令協調器無法使用。</translation>
+    </message>
+    <message>
+        <source>The dependent library insertion could not be registered.</source>
+        <translation>無法登錄相依的素材庫插入作業。</translation>
     </message>
 </context>
 <context>
@@ -3833,10 +4370,6 @@ until reaches at least 3 seconds.</source>
     <message>
         <source>TupiTube Project Package (*.tup)</source>
         <translation>繪幻想項目包(*.tup)</translation>
-    </message>
-    <message>
-        <source>The connection to the server has been lost.</source>
-        <translation>無法連接伺服器</translation>
     </message>
     <message>
         <source>&amp;Import Papagayo Lip-sync</source>
@@ -3967,10 +4500,6 @@ until reaches at least 3 seconds.</source>
         <translation>無法開啟項目!</translation>
     </message>
     <message>
-        <source>Please, try to connect again in a while</source>
-        <translation>請稍後再嘗試連接</translation>
-    </message>
-    <message>
         <source>The document has been modified.</source>
         <translation>該文件已被修改。</translation>
     </message>
@@ -4085,10 +4614,6 @@ until reaches at least 3 seconds.</source>
     <message>
         <source>Ctrl+Shift+S</source>
         <translation>Ctrl+Shift+S</translation>
-    </message>
-    <message>
-        <source>Fatal Error</source>
-        <translation>嚴重錯誤</translation>
     </message>
     <message>
         <source>Close active project</source>
@@ -4243,7 +4768,7 @@ until reaches at least 3 seconds.</source>
         <translation>這些資訊有助於我們改進應用程式並為您提供更好的體驗。</translation>
     </message>
     <message>
-        <source>It will be handled in accordance with Utopian Lab&apos;s data policy.</source>
+        <source>It will be handled in accordance with Utopian Lab's data policy.</source>
         <translation>它將按照 Utopian Lab 的資料政策進行處理。</translation>
     </message>
     <message>
@@ -4259,11 +4784,11 @@ until reaches at least 3 seconds.</source>
         <translation>上傳專案套件</translation>
     </message>
     <message>
-        <source>Can&apos;t import project. File is empty!</source>
+        <source>Can't import project. File is empty!</source>
         <translation>無法匯入專案。檔案為空！</translation>
     </message>
     <message>
-        <source>Can&apos;t save the project. File doesn&apos;t exist!</source>
+        <source>Can't save the project. File doesn't exist!</source>
         <translation>無法儲存專案。檔案不存在！</translation>
     </message>
     <message>
@@ -4283,8 +4808,124 @@ until reaches at least 3 seconds.</source>
         <translation>權限不足。請選擇其他路徑。</translation>
     </message>
     <message>
-        <source>[ by %1 | collaboration mode ]</source>
-        <translation>[ 由 %1 | 協作模式 ]</translation>
+        <source>TupiTube preserved a project after a previous save failure.</source>
+        <translation>TupiTube 已保留先前儲存失敗的專案。</translation>
+    </message>
+    <message>
+        <source>Would you like to recover it now?</source>
+        <translation>您要立即復原嗎？</translation>
+    </message>
+    <message>
+        <source>Recover Unsaved Project</source>
+        <translation>復原未儲存的專案</translation>
+    </message>
+    <message>
+        <source>Recover Project</source>
+        <translation>復原專案</translation>
+    </message>
+    <message>
+        <source>Not Now</source>
+        <translation>稍後再說</translation>
+    </message>
+    <message>
+        <source>Recovery Failed</source>
+        <translation>復原失敗</translation>
+    </message>
+    <message>
+        <source>The recovery snapshot could not be loaded. TupiTube will keep it available for another recovery attempt.</source>
+        <translation>無法載入復原快照。TupiTube 將保留此快照，以便稍後再次嘗試復原。</translation>
+    </message>
+    <message>
+        <source>[ recovered | save required ]</source>
+        <translation>[ 已復原 | 需要儲存 ]</translation>
+    </message>
+    <message>
+        <source>Recovered project opened. Please save it to a new .tup file.</source>
+        <translation>已開啟復原的專案。請將其儲存為新的 .tup 檔案。</translation>
+    </message>
+    <message>
+        <source>[ connected as %1 | collaboration mode ]</source>
+        <translation>[ 已以 %1 身分連線 | 協作模式 ]</translation>
+    </message>
+    <message>
+        <source>Waiting for %1 collaborative edit(s) to be confirmed by the server...</source>
+        <translation>正在等待伺服器確認 %1 項協作編輯...</translation>
+    </message>
+    <message>
+        <source>Project Save Failed</source>
+        <translation>專案儲存失敗</translation>
+    </message>
+    <message>
+        <source>The normal .tup file could not be created, but TupiTube preserved a recovery copy of your project.</source>
+        <translation>無法建立一般的 .tup 檔案，但 TupiTube 已保留專案的復原副本。</translation>
+    </message>
+    <message>
+        <source>Recovery copy:&lt;br/&gt;&lt;b&gt;%1&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;TupiTube must restart before you continue editing. On the next start, it will offer to recover this project automatically.</source>
+        <translation>復原副本：&lt;br/&gt;&lt;b&gt;%1&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;您必須重新啟動 TupiTube 才能繼續編輯。下次啟動時，程式會自動詢問您是否要復原此專案。</translation>
+    </message>
+    <message>
+        <source>Exit TupiTube</source>
+        <translation>結束 TupiTube</translation>
+    </message>
+    <message>
+        <source>The project could not be saved.</source>
+        <translation>無法儲存專案。</translation>
+    </message>
+    <message>
+        <source>Your project is still open with its unsaved changes. Please check the destination, available disk space, and write permissions, then try again.</source>
+        <translation>您的專案仍保持開啟，且未儲存的變更仍在。請檢查目的地、可用磁碟空間及寫入權限，然後再試一次。</translation>
+    </message>
+    <message>
+        <source>[ synchronizing | collaboration mode ]</source>
+        <translation>[ 同步中 | 協作模式 ]</translation>
+    </message>
+    <message>
+        <source>[ reconnecting | collaboration mode ]</source>
+        <translation>[ 重新連線中 | 協作模式 ]</translation>
+    </message>
+    <message>
+        <source>Connection lost. Reconnecting... Editing is temporarily disabled.</source>
+        <translation>連線中斷。正在重新連線...編輯功能暫時停用。</translation>
+    </message>
+    <message>
+        <source>Connection Lost</source>
+        <translation>連線中斷</translation>
+    </message>
+    <message>
+        <source>Connection to the server lost. Waiting for reconnection...</source>
+        <translation>與伺服器的連線已中斷。正在等待重新連線...</translation>
+    </message>
+    <message>
+        <source>TupiTube will keep trying to reconnect automatically. Your collaborative project will remain open while editing is suspended.</source>
+        <translation>TupiTube 將持續自動嘗試重新連線。編輯功能暫停期間，您的協作專案仍會保持開啟。</translation>
+    </message>
+    <message>
+        <source>Connection restored. Collaborative editing resumed.</source>
+        <translation>連線已恢復，協作編輯已重新啟用。</translation>
+    </message>
+    <message>
+        <source>Disconnected</source>
+        <translation>已中斷連線</translation>
+    </message>
+    <message>
+        <source>You have been disconnected due to inactivity.</source>
+        <translation>由於閒置時間過長，您已中斷連線。</translation>
+    </message>
+    <message>
+        <source>Please save your work locally and reconnect when you are ready.</source>
+        <translation>請先將您的工作儲存在本機，準備好後再重新連線。</translation>
+    </message>
+    <message>
+        <source>The connection to the server has been lost due to a network issue.</source>
+        <translation>由於網路問題，與伺服器的連線已中斷。</translation>
+    </message>
+    <message>
+        <source>Please check your internet connection and try to connect again.</source>
+        <translation>請檢查您的網際網路連線，然後再試著連線。</translation>
+    </message>
+    <message>
+        <source>Suport Us</source>
+        <translation>支持我們</translation>
     </message>
 </context>
 <context>
@@ -4378,11 +5019,11 @@ until reaches at least 3 seconds.</source>
         <translation>秒</translation>
     </message>
     <message>
-        <source>Can&apos;t remove audio file!</source>
+        <source>Can't remove audio file!</source>
         <translation>無法刪除音頻文件！</translation>
     </message>
     <message>
-        <source>Audio file doesn&apos;t exist!</source>
+        <source>Audio file doesn't exist!</source>
         <translation>音頻文件不存在！</translation>
     </message>
 </context>
@@ -4471,14 +5112,22 @@ until reaches at least 3 seconds.</source>
         <translation>使用者在伺服器上沒有可用的專案</translation>
     </message>
     <message>
-        <source>User &quot;%1&quot; is disabled.
+        <source>User "%1" is disabled.
 Please, contact the TupiTube server admin to get access.</source>
-        <translation>用戶&quot;%1&quot;已被停用。
+        <translation>用戶"%1"已被停用。
 請聯絡 TupiTube 伺服器管理員以取得存取權限。</translation>
     </message>
     <message>
         <source>The project may be corrupt or incomplete.</source>
         <translation>該項目可能有問題或未完成。</translation>
+    </message>
+    <message>
+        <source>Undo couldn't be applied. This animation was changed by another collaborator. The latest changes were preserved.</source>
+        <translation>無法執行復原。另一位協作者已變更此動畫，最新的變更已獲保留。</translation>
+    </message>
+    <message>
+        <source>Redo couldn't be applied. This animation was changed by another collaborator. The latest changes were preserved.</source>
+        <translation>無法執行重做。另一位協作者已變更此動畫，最新的變更已獲保留。</translation>
     </message>
 </context>
 <context>
@@ -4686,11 +5335,31 @@ Please, contact the TupiTube server admin to get access.</source>
         <source>Connection Settings</source>
         <translation>連接設定</translation>
     </message>
+    <message>
+        <source>Please, fill in the author name</source>
+        <translation>請填寫作者名稱</translation>
+    </message>
+    <message>
+        <source>Please, fill in the project description</source>
+        <translation>請填寫專案描述</translation>
+    </message>
+    <message>
+        <source>Please, set the project dimensions</source>
+        <translation>請設定專案尺寸</translation>
+    </message>
+    <message>
+        <source>Please, set the project FPS</source>
+        <translation>請設定專案 FPS</translation>
+    </message>
+    <message>
+        <source>Please, fill in the server port</source>
+        <translation>請填寫伺服器連接埠</translation>
+    </message>
 </context>
 <context>
     <name>TupNewsCollector</name>
     <message>
-        <source>It&apos;s time to upgrade! Click here!</source>
+        <source>It's time to upgrade! Click here!</source>
         <translation>該升級了！ 點選此處！</translation>
     </message>
     <message>
@@ -5178,15 +5847,15 @@ Please, contact the TupiTube server admin to get access.</source>
         <translation>保存唇型同步時出錯！</translation>
     </message>
     <message>
-        <source>Can&apos;t load mouth image!</source>
+        <source>Can't load mouth image!</source>
         <translation>無法加載口型圖片！</translation>
     </message>
     <message>
-        <source>Can&apos;t remove temporary voice sound!</source>
+        <source>Can't remove temporary voice sound!</source>
         <translation>無法去除臨時語音！</translation>
     </message>
     <message>
-        <source>Can&apos;t load voice sound!</source>
+        <source>Can't load voice sound!</source>
         <translation>無法加載語音！</translation>
     </message>
     <message>
@@ -5226,7 +5895,7 @@ Please, contact the TupiTube server admin to get access.</source>
         <translation>初始幀：</translation>
     </message>
     <message>
-        <source>Can&apos;t set lip-sync voice item!</source>
+        <source>Can't set lip-sync voice item!</source>
         <translation>無法設置口型同步語音項目！</translation>
     </message>
     <message>
@@ -5637,7 +6306,7 @@ Please, contact the TupiTube server admin to get access.</source>
         <translation>拍照</translation>
     </message>
     <message>
-        <source>Can&apos;t create pictures directory</source>
+        <source>Can't create pictures directory</source>
         <translation>無法建立圖片目錄</translation>
     </message>
     <message>
@@ -5841,19 +6510,19 @@ Please, contact the TupiTube server admin to get access.</source>
         <translation>正在獲取項目</translation>
     </message>
     <message>
-        <source>Can&apos;t load the result images!</source>
+        <source>Can't load the result images!</source>
         <translation>無法載入圖片！</translation>
     </message>
     <message>
-        <source>Can&apos;t save the asset!</source>
+        <source>Can't save the asset!</source>
         <translation>無法儲存資產！</translation>
     </message>
     <message>
-        <source>Can&apos;t load the asset!</source>
+        <source>Can't load the asset!</source>
         <translation>無法載入資產！</translation>
     </message>
     <message>
-        <source>Can&apos;t load the asset file!</source>
+        <source>Can't load the asset file!</source>
         <translation>無法載入資產文件！</translation>
     </message>
     <message>
@@ -5959,7 +6628,7 @@ Please, contact the TupiTube server admin to get access.</source>
         <translation>音頻文件</translation>
     </message>
     <message>
-        <source>Audio file doesn&apos;t exist!</source>
+        <source>Audio file doesn't exist!</source>
         <translation>音頻文件不存在！</translation>
     </message>
     <message>
@@ -6277,26 +6946,6 @@ Cover</source>
         <translation>照片提取器</translation>
     </message>
     <message>
-        <source>Project size and video size are different:</source>
-        <translation>項目大小和視頻大小不同：</translation>
-    </message>
-    <message>
-        <source>Project Size:</source>
-        <translation>項目規模：</translation>
-    </message>
-    <message>
-        <source>Video Size:</source>
-        <translation>視頻尺寸：</translation>
-    </message>
-    <message>
-        <source>What do you want to do?</source>
-        <translation>你想讓我做什麼？</translation>
-    </message>
-    <message>
-        <source>Keep original project and video sizes</source>
-        <translation>保留原始項目和視頻大小</translation>
-    </message>
-    <message>
         <source>Adjust video size to project size</source>
         <translation>將視頻大小調整為項目大小</translation>
     </message>
@@ -6305,19 +6954,15 @@ Cover</source>
         <translation>將項目大小調整為視頻大小</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>關閉</translation>
-    </message>
-    <message>
         <source>Starting procedure...</source>
         <translation>啟動程序...</translation>
     </message>
     <message>
-        <source>Couldn&apos;t create temporary directory!</source>
+        <source>Couldn't create temporary directory!</source>
         <translation>無法創建臨時目錄！</translation>
     </message>
     <message>
-        <source>Can&apos;t extract photograms!</source>
+        <source>Can't extract photograms!</source>
         <translation>無法提取照片！</translation>
     </message>
     <message>
@@ -6333,11 +6978,7 @@ Cover</source>
         <translation>視頻導入成功！</translation>
     </message>
     <message>
-        <source>Select the number of photograms to import:</source>
-        <translation>選擇要導入的照片數量：</translation>
-    </message>
-    <message>
-        <source>Import audio if it&apos;s available</source>
+        <source>Import audio if it's available</source>
         <translation>如果有音頻，請匯入</translation>
     </message>
     <message>
@@ -6351,6 +6992,50 @@ Cover</source>
     <message>
         <source>Extracting audio frame %1 of %2</source>
         <translation>提取音訊幀 %1（共 %2 幀）</translation>
+    </message>
+    <message>
+        <source>Video Information</source>
+        <translation>影片資訊</translation>
+    </message>
+    <message>
+        <source>Source: %1</source>
+        <translation>來源：%1</translation>
+    </message>
+    <message>
+        <source>Resolution: %1x%2</source>
+        <translation>解析度：%1x%2</translation>
+    </message>
+    <message>
+        <source>Duration: %1 frames</source>
+        <translation>長度：%1 個影格</translation>
+    </message>
+    <message>
+        <source>Frames to Extract (100 max)</source>
+        <translation>要擷取的影格（最多 100 個）</translation>
+    </message>
+    <message>
+        <source>Number of frames:</source>
+        <translation>影格數量：</translation>
+    </message>
+    <message>
+        <source>Resize Options</source>
+        <translation>調整大小選項</translation>
+    </message>
+    <message>
+        <source>Keep original video size</source>
+        <translation>保留原始影片大小</translation>
+    </message>
+    <message>
+        <source>Audio Import</source>
+        <translation>匯入音訊</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>開始</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
     </message>
 </context>
 <context>
@@ -6436,10 +7121,6 @@ Cover</source>
         <translation>HTTP 509錯誤! 請聯絡我們!</translation>
     </message>
     <message>
-        <source>Post action cancelled!</source>
-        <translation>發佈動作已取消!</translation>
-    </message>
-    <message>
         <source>Project was uploaded successfully!</source>
         <translation>項目上傳成功!</translation>
     </message>
@@ -6512,7 +7193,7 @@ Cover</source>
         <translation>標籤</translation>
     </message>
     <message>
-        <source>Can&apos;t post project</source>
+        <source>Can't post project</source>
         <translation>無法發布項目</translation>
     </message>
     <message>
@@ -6528,6 +7209,10 @@ until reaches at least 3 seconds.</source>
     <message>
         <source>Sorry, post attempt failed!</source>
         <translation>抱歉，發文嘗試失敗！</translation>
+    </message>
+    <message>
+        <source>Can't open project file for posting!</source>
+        <translation>無法開啟要發布的專案檔案！</translation>
     </message>
 </context>
 <context>
@@ -6594,116 +7279,9 @@ until reaches at least 3 seconds.</source>
         <source>Tween name already exists!</source>
         <translation>補間動畫名稱已存在！</translation>
     </message>
-</context>
-<context>
-    <name>Tweener</name>
     <message>
-        <source>Frame</source>
-        <translation>幀</translation>
-    </message>
-    <message>
-        <source>Scale</source>
-        <translation>比例</translation>
-    </message>
-    <message>
-        <source>Shear</source>
-        <translation>剪切</translation>
-    </message>
-    <message>
-        <source>Coloring Tween can&apos;t be applied to SVG files</source>
-        <translation>著色補間動畫不能應用於SVG文件</translation>
-    </message>
-    <message>
-        <source>Shear Tween</source>
-        <translation>剪切補間動畫</translation>
-    </message>
-    <message>
-        <source>Accept</source>
-        <translation>接受</translation>
-    </message>
-    <message>
-        <source>Coloring</source>
-        <translation>著色</translation>
-    </message>
-    <message>
-        <source>Opacity</source>
-        <translation>不透明度</translation>
-    </message>
-    <message>
-        <source>Please, edit the previous tween of these objects.</source>
-        <translation>請編輯這些對象的前一個補間動畫。</translation>
-    </message>
-    <message>
-        <source>Rotation</source>
-        <translation>旋轉</translation>
-    </message>
-    <message>
-        <source>Rotation Tween</source>
-        <translation>旋轉補間動畫</translation>
-    </message>
-    <message>
-        <source>Scale Tween</source>
-        <translation>縮放補間動畫</translation>
-    </message>
-    <message>
-        <source>Tween %1 applied!</source>
-        <translation>補間動畫已套用!</translation>
-    </message>
-    <message>
-        <source>The selected items already have this kind of tween assigned.</source>
-        <translation>所選擇的項目已經分配了這種補間動畫。</translation>
-    </message>
-    <message>
-        <source>Shift+C</source>
-        <translation>Shift+C</translation>
-    </message>
-    <message>
-        <source>Shift+H</source>
-        <translation>Shift+H</translation>
-    </message>
-    <message>
-        <source>Shift+O</source>
-        <translation>Shift+O</translation>
-    </message>
-    <message>
-        <source>Shift+R</source>
-        <translation>Shift+R</translation>
-    </message>
-    <message>
-        <source>Shift+S</source>
-        <translation>Shift+S</translation>
-    </message>
-    <message>
-        <source>Shift+W</source>
-        <translation>Shift+W</translation>
-    </message>
-    <message>
-        <source>Tween name is missing!</source>
-        <translation>補間動畫名稱丟失！</translation>
-    </message>
-    <message>
-        <source>Opacity Tween</source>
-        <translation>不透明補間動畫</translation>
-    </message>
-    <message>
-        <source>Warning</source>
-        <translation>警告</translation>
-    </message>
-    <message>
-        <source>Coloring Tween</source>
-        <translation>著色補間動畫</translation>
-    </message>
-    <message>
-        <source>Coloring Tween can&apos;t be applied to raster images</source>
-        <translation>著色補間動畫不能應用於柵格影像</translation>
-    </message>
-    <message>
-        <source>Motion</source>
-        <translation>動態(Motion)</translation>
-    </message>
-    <message>
-        <source>Motion Tween</source>
-        <translation>動態補間動畫</translation>
+        <source>Rename</source>
+        <translation>重命名</translation>
     </message>
 </context>
 </TS>

@@ -151,9 +151,12 @@ QWidget * TupGeneralPreferences::generalTab()
     langSupport = TCONFIG->languages();
     QLabel *langLabel = new QLabel(tr("Language:"));
     langCombo = new QComboBox();
+
     langCombo->addItem("English");
     langCombo->addItem("Español");
     langCombo->addItem("Français");
+    langCombo->addItem("日本語"); // Japanese
+    langCombo->addItem("Nederlands");
     langCombo->addItem("Polski");
     langCombo->addItem("Português");
     langCombo->addItem("русский");

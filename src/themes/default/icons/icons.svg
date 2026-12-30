@@ -2961,14 +2961,14 @@
      borderopacity="1.0"
      inkscape:pageopacity="0.0"
      inkscape:pageshadow="2"
-     inkscape:zoom="0.7754577"
-     inkscape:cx="658.32088"
-     inkscape:cy="619.63405"
+     inkscape:zoom="2.1933256"
+     inkscape:cx="149.31664"
+     inkscape:cy="945.36807"
      inkscape:document-units="px"
      inkscape:current-layer="layer1"
      showgrid="false"
      inkscape:window-width="1920"
-     inkscape:window-height="1005"
+     inkscape:window-height="1017"
      inkscape:window-x="0"
      inkscape:window-y="0"
      inkscape:window-maximized="1"
@@ -6425,7 +6425,10 @@
     </g>
     <g
        id="g9371"
-       transform="translate(-1.0373124,-728.41451)">
+       transform="translate(-1.0373124,-728.41451)"
+       inkscape:export-filename="/home/xtingray/tupitube/sources/tupitube.desk/src/themes/default/icons/support_us.png"
+       inkscape:export-xdpi="69.894348"
+       inkscape:export-ydpi="69.894348">
       <g
          transform="matrix(8.4891828,0,0,8.4891828,19.368477,452.19167)"
          inkscape:export-ydpi="469.5"

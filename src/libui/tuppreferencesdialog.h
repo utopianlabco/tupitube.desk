@@ -61,6 +61,7 @@ class TUPITUBE_EXPORT TupPreferencesDialog : public TConfigurationDialog
 
     signals:
         void timerChanged();
+        void restartRequested();
 
     private:
         TupGeneralPreferences *general;

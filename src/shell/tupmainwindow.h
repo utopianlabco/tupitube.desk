@@ -173,6 +173,7 @@ class TupMainWindow : public TabbedMainWindow
 
     private slots:
         void closeCollaborativeProjectIfOpen();
+        void restartApplication();
         void enableUpdatesDialog();
         void setWorkSpace(const QStringList &users = QStringList());
         void createNewLocalProject();
@@ -218,6 +219,7 @@ class TupMainWindow : public TabbedMainWindow
         void checkTupiTubeUpdates();
         void aboutTupiTube();
         void openYouTubeChannel();
+        void openPaypalPage();
         void importPalettes();
         void openRecentProject();
         void createPaintCommand(const TupPaintAreaEvent *event);
@@ -291,6 +293,7 @@ class TupMainWindow : public TabbedMainWindow
         bool collaborationTransportDisconnected = false;
         QPointer<QMessageBox> collaborationRecoveryDialog;
         bool recoverySnapshotConsumersSuspended = false;
+        bool restartAfterClose = false;
         ToolView *m_viewChat;
         QTabWidget *m_chatTabWidget;
         bool m_chatTabHighlighted;
